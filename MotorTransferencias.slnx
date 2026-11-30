@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MotorTransferencias.Api/MotorTransferencias.Api.csproj" />
+    <Project Path="src/MotorTransferencias.Aplicacao/MotorTransferencias.Aplicacao.csproj" />
+    <Project Path="src/MotorTransferencias.Dominio/MotorTransferencias.Dominio.csproj" />
+    <Project Path="src/MotorTransferencias.Infraestrutura/MotorTransferencias.Infraestrutura.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MotorTransferencias.Testes/MotorTransferencias.Testes.csproj" />
+  </Folder>
+</Solution>
