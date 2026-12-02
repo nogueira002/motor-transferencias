@@ -13,7 +13,7 @@ public class TransferenciaTests
         var contaDestino = Guid.NewGuid();
 
         var exception = Assert.Throws<RegraNegocioException>(() =>
-            new Transferencia(Guid.NewGuid(), -100m, DateTime.UtcNow, contaOrigem, contaDestino));
+            new Transferencia(  -100m, DateTime.UtcNow, contaOrigem, contaDestino));
 
         Assert.Equal("O valor da transferência deve ser positivo.", exception.Message);
     }
@@ -24,7 +24,7 @@ public class TransferenciaTests
         var contaOrigem = Guid.NewGuid();
         var contaDestino = Guid.NewGuid();
         var exception = Assert.Throws<RegraNegocioException>(() =>
-            new Transferencia(Guid.NewGuid(), 0m, DateTime.UtcNow, contaOrigem, contaDestino));
+            new Transferencia(  0m, DateTime.UtcNow, contaOrigem, contaDestino));
         
         Assert.Equal("O valor da transferência deve ser positivo.", exception.Message);
 
@@ -36,7 +36,7 @@ public class TransferenciaTests
         var conta = Guid.NewGuid();
 
         var exception = Assert.Throws<RegraNegocioException>(() =>
-            new Transferencia(Guid.NewGuid(), 100m, DateTime.UtcNow, conta, conta));
+            new Transferencia(  100m, DateTime.UtcNow, conta, conta));
 
         Assert.Equal("A conta de origem e a conta de destino não podem ser iguais.", exception.Message);
     }
@@ -46,7 +46,7 @@ public class TransferenciaTests
     {
         var contaOrigem = Guid.NewGuid();
         var contaDestino = Guid.NewGuid();
-        var transferencia = new Transferencia(Guid.NewGuid(), 100m, DateTime.UtcNow, contaOrigem, contaDestino);
+        var transferencia = new Transferencia(  100m, DateTime.UtcNow, contaOrigem, contaDestino);
 
         Assert.Equal(EstadoTransferencia.Pendente, transferencia.Estado);
     }
@@ -56,7 +56,7 @@ public class TransferenciaTests
     {
         var contaOrigem = Guid.NewGuid();
         var contaDestino = Guid.NewGuid();
-        var transferencia = new Transferencia(Guid.NewGuid(), 100m, DateTime.UtcNow, contaOrigem, contaDestino); 
+        var transferencia = new Transferencia(  100m, DateTime.UtcNow, contaOrigem, contaDestino); 
 
         transferencia.Concluir();
         Assert.Equal(EstadoTransferencia.Concluida, transferencia.Estado);
@@ -67,7 +67,7 @@ public class TransferenciaTests
     {
         var contaOrigem = Guid.NewGuid();
         var contaDestino = Guid.NewGuid();
-        var transferencia = new Transferencia(Guid.NewGuid(), 100m, DateTime.UtcNow , contaOrigem, contaDestino);
+        var transferencia = new Transferencia(  100m, DateTime.UtcNow , contaOrigem, contaDestino);
         transferencia.Rejeitar();
         Assert.Equal(EstadoTransferencia.Rejeitada, transferencia.Estado);
     }
@@ -77,7 +77,7 @@ public class TransferenciaTests
     {
         var contaOrigem = Guid.NewGuid();
         var contaDestino = Guid.NewGuid();
-        var transferencia = new Transferencia(Guid.NewGuid(), 100m, DateTime.UtcNow, contaOrigem, contaDestino);
+        var transferencia = new Transferencia(  100m, DateTime.UtcNow, contaOrigem, contaDestino);
         transferencia.Concluir();
 
         var exception = Assert.Throws<RegraNegocioException>(() => transferencia.Concluir());
@@ -89,7 +89,7 @@ public class TransferenciaTests
     {
         var contaOrigem = Guid.NewGuid();
         var contaDestino = Guid.NewGuid();
-        var transferencia = new Transferencia(Guid.NewGuid(), 100m, DateTime.UtcNow, contaOrigem, contaDestino);
+        var transferencia = new Transferencia(  100m, DateTime.UtcNow, contaOrigem, contaDestino);
         transferencia.Rejeitar();   
 
         var exception = Assert.Throws<RegraNegocioException>(() => transferencia.Rejeitar());
@@ -101,7 +101,7 @@ public class TransferenciaTests
     {
         var contaOrigem = Guid.NewGuid();
         var contaDestino = Guid.NewGuid();
-        var transferencia = new Transferencia(Guid.NewGuid(), 100m, DateTime.UtcNow, contaOrigem, contaDestino);
+        var transferencia = new Transferencia(  100m, DateTime.UtcNow, contaOrigem, contaDestino);
         transferencia.Concluir();
 
         var exception = Assert.Throws<RegraNegocioException>(() => transferencia.Rejeitar());
