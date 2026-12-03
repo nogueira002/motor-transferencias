@@ -15,10 +15,10 @@ public class Transferencia
 
     public Transferencia(decimal valor, DateTime dataTransferencia, Guid contaOrigem, Guid contaDestino)
     {
-        if(valor <= 0)
+        if (valor <= 0)
             throw new RegraNegocioException("O valor da transferência deve ser positivo.");
 
-        if(contaOrigem == contaDestino)
+        if (contaOrigem == contaDestino)
             throw new RegraNegocioException("A conta de origem e a conta de destino não podem ser iguais.");
 
         Id = Guid.NewGuid();
@@ -26,7 +26,7 @@ public class Transferencia
         DataTransferencia = dataTransferencia;
         Estado = EstadoTransferencia.Pendente;
         ContaOrigemId = contaOrigem;
-        ContaDestinoId  = contaDestino;
+        ContaDestinoId = contaDestino;
     }
 
     public void Concluir()
