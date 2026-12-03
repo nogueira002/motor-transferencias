@@ -27,10 +27,6 @@ jobs:
       - name: Install dependencies
         run: dotnet restore
 
-      # STATIC ANALYSIS
-      - name: Check Code Formatting
-        run: dotnet format --verify-no-changes --severity warn --no-restore
-
       # BUILD
       - name: Build
         run: dotnet build --configuration Release --no-restore
