@@ -6,18 +6,50 @@ on:
   pull_request:
     branches:
       - dev
+
 jobs:
   build-and-test:
+    name: Build, Test and Analyze
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
+      # CHECKOUT
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # SETUP .NET
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+
+      # RESTORE DEPENDENCIES
       - name: Install dependencies
         run: dotnet restore
+
+      # STATIC ANALYSIS
+      - name: Check Code Formatting
+        run: dotnet format --verify-no-changes --severity warn --no-restore
+
+      # BUILD
       - name: Build
         run: dotnet build --configuration Release --no-restore
-      - name: Run tests
-        run: dotnet test --configuration Release --no-build --no-restore
+
+      # TESTS + CODE COVERAGE
+      - name: Run Tests with Coverage
+        run: >
+          dotnet test
+          --configuration Release
+          --no-build
+          --no-restore
+          --collect:"XPlat Code Coverage"
+
+      # UPLOAD CODE COVERAGE
+      - name: Upload Code Coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: code-coverage
+          path: '**/TestResults/**/coverage.cobertura.xml'
+          if-no-files-found: warn
+          retention-days: 7
