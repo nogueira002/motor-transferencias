@@ -1,0 +1,15 @@
+using MotorTransferencias.Dominio.Entidades;
+
+namespace MotorTransferencias.Aplicacao.Ports.Saida;
+
+// P5 – Repositório de contas (port de saída).
+// O caso de uso só conhece este contrato. Quem o implementa (PostgreSQL ou memória)
+// fica na Infraestrutura, e pode ser trocado sem mexer no caso de uso (RNF05).
+public interface IContaRepository
+{
+    // Devolve a conta, ou null se não existir.
+    Conta? ObterPorId(Guid id);
+
+    
+    void Guardar(Conta conta);
+}
