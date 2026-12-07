@@ -10,6 +10,5 @@ public interface IContaRepository
     // Devolve a conta, ou null se não existir.
     Conta? ObterPorId(Guid id);
 
-    
     void Guardar(Conta conta);
 }
