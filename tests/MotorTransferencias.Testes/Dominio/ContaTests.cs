@@ -89,10 +89,10 @@ public class ContaTests
     public void Adicionar_segundo_titular_principal_e_recusado()
     {
         var conta = NovaConta();
-        conta.AdicionarTitular(NovoCliente("Ana"), ClientePapel.Principal);
+        conta.AdicionarTitular(NovoCliente("Ana"), TipoTitular.Principal);
 
         var exception = Assert.Throws<RegraNegocioException>(() =>
-            conta.AdicionarTitular(NovoCliente("Rui"), ClientePapel.Principal));
+            conta.AdicionarTitular(NovoCliente("Rui"), TipoTitular.Principal));
 
         Assert.Equal("A conta já tem um titular principal.", exception.Message);
         Assert.Single(conta.Titulares);
@@ -103,8 +103,8 @@ public class ContaTests
     {
         var conta = NovaConta();
 
-        conta.AdicionarTitular(NovoCliente("Ana"), ClientePapel.Principal);
-        conta.AdicionarTitular(NovoCliente("Rui"), ClientePapel.Secundario);
+        conta.AdicionarTitular(NovoCliente("Ana"), TipoTitular.Principal);
+        conta.AdicionarTitular(NovoCliente("Rui"), TipoTitular.Secundario);
 
         Assert.Equal(2, conta.Titulares.Count);
     }
@@ -114,8 +114,8 @@ public class ContaTests
     {
         var conta = NovaConta();
         var cliente = NovoCliente();
-        conta.AdicionarTitular(cliente, ClientePapel.Principal);
+        conta.AdicionarTitular(cliente, TipoTitular.Principal);
 
-        Assert.Throws<RegraNegocioException>(() => conta.AdicionarTitular(cliente, ClientePapel.Secundario));
+        Assert.Throws<RegraNegocioException>(() => conta.AdicionarTitular(cliente, TipoTitular.Secundario));
     }
 }

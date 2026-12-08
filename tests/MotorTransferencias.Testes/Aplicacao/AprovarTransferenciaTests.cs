@@ -17,7 +17,7 @@ public class AprovarTransferenciaTests
         var notificador = new NotificadorFake();
 
         var contaOrigem = new Conta("PT50000201231234567890154", 1000m, EstadoConta.Ativa);
-        var contaDestino = new Conta("PT50000201231234567890155", 500m, EstadoConta.Ativa);
+        var contaDestino = new Conta("PT23000201231234567890155", 500m, EstadoConta.Ativa);
 
         contas.Guardar(contaOrigem);
         contas.Guardar(contaDestino);
@@ -57,7 +57,7 @@ public class AprovarTransferenciaTests
         var notificador = new NotificadorFake();
 
         var contaOrigem = new Conta("PT50000201231234567890154", 1000m, EstadoConta.Ativa);
-        var contaDestino = new Conta("PT50000201231234567890155", 500m, EstadoConta.Ativa);
+        var contaDestino = new Conta("PT23000201231234567890155", 500m, EstadoConta.Ativa);
 
         contas.Guardar(contaOrigem);
         contas.Guardar(contaDestino);
@@ -87,7 +87,7 @@ public class AprovarTransferenciaTests
         var transferencias = new TransferenciaRepositoryFake();
         var notificador = new NotificadorFake();
 
-        var contaDestino = new Conta("PT50000201231234567890155", 500m, EstadoConta.Ativa);
+        var contaDestino = new Conta("PT23000201231234567890155", 500m, EstadoConta.Ativa);
 
         contas.Guardar(contaDestino);
 
@@ -144,7 +144,7 @@ public class AprovarTransferenciaTests
         var notificador = new NotificadorFake();
 
         var contaOrigem = new Conta("PT50000201231234567890154", 50m, EstadoConta.Ativa);
-        var contaDestino = new Conta("PT50000201231234567890155", 500m, EstadoConta.Ativa);
+        var contaDestino = new Conta("PT23000201231234567890155", 500m, EstadoConta.Ativa);
 
         contas.Guardar(contaOrigem);
         contas.Guardar(contaDestino);
@@ -173,7 +173,7 @@ public class AprovarTransferenciaTests
         var notificador = new NotificadorFake();
 
         var contaOrigem = new Conta("PT50000201231234567890154", 1000m, EstadoConta.Ativa);
-        var contaDestino = new Conta("PT50000201231234567890155", 500m, EstadoConta.Ativa);
+        var contaDestino = new Conta("PT23000201231234567890155", 500m, EstadoConta.Ativa);
 
         contas.Guardar(contaOrigem);
         contas.Guardar(contaDestino);

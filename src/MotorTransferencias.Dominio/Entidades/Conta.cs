@@ -1,3 +1,4 @@
+using System;
 using MotorTransferencias.Dominio.Enums;
 using MotorTransferencias.Dominio.Excecoes;
 
@@ -11,14 +12,14 @@ public class Conta
     public DateTime DataCriacao { get; private set; }
     public EstadoConta Estado { get; private set; }
 
-    private readonly List<ClienteConta> _titulares = new();
+    private readonly List<Titular> _titulares = new();
 
-    public IReadOnlyCollection<ClienteConta> Titulares => _titulares.AsReadOnly();
+    public IReadOnlyCollection<Titular> Titulares => _titulares.AsReadOnly();
 
     public Conta(string iban, decimal saldo, EstadoConta estado)
     {
-        if (string.IsNullOrWhiteSpace(iban))
-            throw new RegraNegocioException("O IBAN é obrigatório.");
+        if (!IbanValido(iban))
+            throw new RegraNegocioException("O IBAN é inválido.");
 
         if (saldo < 0)
             throw new RegraNegocioException("O saldo não pode ser negativo.");
@@ -30,31 +31,69 @@ public class Conta
         DataCriacao = DateTime.UtcNow;
     }
 
-    public void AdicionarTitular(Cliente titular, ClientePapel papel)
+    private static bool IbanValido(string iban)
     {
-        if (titular is null)
+        if (string.IsNullOrWhiteSpace(iban))
+            return false;
+
+        iban = iban.Replace(" ", "").ToUpperInvariant();
+
+        if (iban.Length != 25 || !iban.StartsWith("PT"))
+            return false;
+
+        if (!iban.Substring(2).All(char.IsDigit))
+            return false;
+
+        string reorganizado = iban.Substring(4) + iban.Substring(0, 4);
+
+        string convertido = string.Concat(
+            reorganizado.Select(c => {
+                if (char.IsLetter(c)){
+                    return (c - 'A' + 10).ToString();
+                }
+                else{
+                    return c.ToString();
+                }
+            }));
+
+        int resto = 0;
+
+        foreach (char digito in convertido)
+            resto = (resto * 10 + (digito - '0')) % 97;
+
+        return resto == 1;
+    }
+
+    public void AdicionarTitular(Cliente cliente, TipoTitular tipo)
+    {
+        if (cliente is null)
             throw new RegraNegocioException("O titular é obrigatório.");
 
-        if (_titulares.Any(t => t.Cliente.Id == titular.Id))
-            throw new RegraNegocioException("Este cliente já é titular da conta.");
+        if (_titulares.Any(t => t.Cliente.Id == cliente.Id))
+            throw new RegraNegocioException(
+                "Este cliente já é titular da conta.");
 
-        // RN07: uma conta tem exatamente um titular principal.
-        if (papel == ClientePapel.Principal && _titulares.Any(t => t.Papel == ClientePapel.Principal))
-            throw new RegraNegocioException("A conta já tem um titular principal.");
+        if (tipo == TipoTitular.Principal &&
+            _titulares.Any(t => t.Tipo == TipoTitular.Principal))
+            throw new RegraNegocioException(
+                "A conta já tem um titular principal.");
 
-        _titulares.Add(new ClienteConta(titular, papel));
+        _titulares.Add(new Titular(cliente, tipo));
     }
 
     public void Debitar(decimal valor)
     {
         if (valor <= 0)
-            throw new RegraNegocioException("O valor a debitar deve ser positivo.");
+            throw new RegraNegocioException(
+                "O valor a debitar deve ser positivo.");
 
         if (Estado == EstadoConta.Bloqueada)
-            throw new RegraNegocioException("A conta está bloqueada e não pode ser debitada.");
+            throw new RegraNegocioException(
+                "A conta está bloqueada e não pode ser debitada.");
 
         if (Saldo < valor)
-            throw new RegraNegocioException("Saldo insuficiente para debitar o valor especificado.");
+            throw new RegraNegocioException(
+                "Saldo insuficiente para debitar o valor especificado.");
 
         Saldo -= valor;
     }
@@ -62,10 +101,12 @@ public class Conta
     public void Creditar(decimal valor)
     {
         if (valor <= 0)
-            throw new RegraNegocioException("O valor a creditar deve ser positivo.");
+            throw new RegraNegocioException(
+                "O valor a creditar deve ser positivo.");
 
         if (Estado == EstadoConta.Bloqueada)
-            throw new RegraNegocioException("A conta está bloqueada e não pode ser creditada.");
+            throw new RegraNegocioException(
+                "A conta está bloqueada e não pode ser creditada.");
 
         Saldo += valor;
     }
@@ -76,5 +117,13 @@ public class Conta
             throw new RegraNegocioException("A conta já está bloqueada.");
 
         Estado = EstadoConta.Bloqueada;
+    }
+
+    public void Desbloquear()
+    {
+        if (Estado == EstadoConta.Ativa)
+            throw new RegraNegocioException("A conta já está ativa.");
+
+        Estado = EstadoConta.Ativa;
     }
 }
