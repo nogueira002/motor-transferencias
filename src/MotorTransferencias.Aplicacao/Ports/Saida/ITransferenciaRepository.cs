@@ -12,4 +12,6 @@ public interface ITransferenciaRepository
     decimal TotalTransferidoHoje(Guid contaOrigemId, DateTime dia);
     
     IReadOnlyList<Transferencia> ListarPendentes();
+
+    IReadOnlyList<Transferencia> ListarPorConta(Guid contaId);
 } 

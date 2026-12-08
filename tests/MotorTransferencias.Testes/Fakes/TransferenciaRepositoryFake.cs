@@ -36,4 +36,9 @@ public class TransferenciaRepositoryFake : ITransferenciaRepository
     {
         return _transferencias.Where(t => t.Estado == EstadoTransferencia.Pendente).ToList();
     }
+
+    public IReadOnlyList<Transferencia> ListarPorConta(Guid contaId)
+    {
+        return _transferencias.Where(t => t.ContaOrigemId == contaId || t.ContaDestinoId == contaId).OrderByDescending(t => t.DataTransferencia).ToList();
+    }
 }
