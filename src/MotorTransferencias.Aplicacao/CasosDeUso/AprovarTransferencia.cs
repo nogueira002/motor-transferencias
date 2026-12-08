@@ -44,7 +44,7 @@ public class AprovarTransferencia
         _contaRepository.Guardar(contaDestino);
         _transferenciaRepository.Guardar(transferencia);
 
-        _notificador.NotificarTransferencia(transferencia.ContaOrigemId,"A sua transferência foi aprovada e concluída com sucesso.");
-        _notificador.NotificarTransferencia(transferencia.ContaDestinoId,"Recebeu uma transferência com sucesso.");
+        _notificador.Notificar(transferencia.ContaOrigemId,"A sua transferência foi aprovada e concluída com sucesso.");
+        _notificador.Notificar(transferencia.ContaDestinoId,"Recebeu uma transferência com sucesso.");
     }
 }

@@ -31,8 +31,8 @@ public class RejeitarTransferencia
 
         _transferenciaRepository.Guardar(transferencia);
 
-        _notificador.NotificarTransferencia(transferencia.ContaOrigemId, "A sua transferência foi rejeitada.");
-        _notificador.NotificarTransferencia(transferencia.ContaDestinoId, "A transferência que estava pendente foi rejeitada.");
+        _notificador.Notificar(transferencia.ContaOrigemId, "A sua transferência foi rejeitada.");
+        _notificador.Notificar(transferencia.ContaDestinoId, "A transferência que estava pendente foi rejeitada.");
     }
 
 }

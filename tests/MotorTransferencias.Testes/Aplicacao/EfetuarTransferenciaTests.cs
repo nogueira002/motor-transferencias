@@ -28,8 +28,8 @@ public class EfetuarTransferenciaTests
         var transferencia = casoDeUso.Executar(contaOrigem.Id, contaDestino.Id, 100m);
 
         Assert.Equal(EstadoTransferencia.Concluida, transferencia.Estado);
-        Assert.Equal(900m, contas.ObterPorId(contaOrigem.Id)!.Saldo);
-        Assert.Equal(600m, contas.ObterPorId(contaDestino.Id)!.Saldo);
+        Assert.Equal(900m, SaldoDe(contas, contaOrigem.Id));
+        Assert.Equal(600m, SaldoDe(contas, contaDestino.Id));
     }
 
     [Fact]
@@ -54,8 +54,8 @@ public class EfetuarTransferenciaTests
         var transferencia = casoDeUso.Executar(contaOrigem.Id, contaDestino.Id, 5000m);
 
         Assert.Equal(EstadoTransferencia.Pendente, transferencia.Estado);
-        Assert.Equal(10000m, contas.ObterPorId(contaOrigem.Id)!.Saldo);
-        Assert.Equal(500m, contas.ObterPorId(contaDestino.Id)!.Saldo);
+        Assert.Equal(10000m, SaldoDe(contas, contaOrigem.Id));
+        Assert.Equal(500m, SaldoDe(contas, contaDestino.Id));
     }
 
     [Fact]
@@ -135,6 +135,7 @@ public class EfetuarTransferenciaTests
 
         Assert.Equal("Saldo insuficiente para debitar o valor especificado.", exception.Message);
     }
+    
 
     [Fact]
     public void Efetuar_transferencia_concluida_notifica_as_duas_contas()
@@ -160,6 +161,41 @@ public class EfetuarTransferenciaTests
 
         Assert.Equal(contaDestino.Id, notificador.Notificacoes[1].ContaId);
         Assert.Equal("Recebimento de transferência concluído com sucesso.", notificador.Notificacoes[1].Mensagem);
+    }
+
+    // RN04 de ponta a ponta: o UC08 (bloquear) tem efeito real no UC01 (transferir).
+    [Fact]
+    public void Efetuar_transferencia_com_conta_origem_bloqueada_lanca_excecao_e_nao_altera_saldos()
+    {
+        var contas = new ContaRepositoryFake();
+        var transferencias = new TransferenciaRepositoryFake();
+        var notificador = new NotificadorFake();
+
+        var contaOrigem = new Conta("PT50000201231234567890154", 1000m, EstadoConta.Ativa);
+        var contaDestino = new Conta("PT23000201231234567890155", 500m, EstadoConta.Ativa);
+
+        contas.Guardar(contaOrigem);
+        contas.Guardar(contaDestino);
+
+        // O administrador bloqueia a conta de origem (UC08)
+        new BloquearConta(contas, notificador).Executar(contaOrigem.Id);
+
+        var casoDeUso = CriarCasoDeUso(contas, transferencias, notificador);
+
+        var exception = Assert.Throws<RegraNegocioException>(() =>
+            casoDeUso.Executar(contaOrigem.Id, contaDestino.Id, 100m));
+
+        Assert.Equal("A conta está bloqueada e não pode ser debitada.", exception.Message);
+        Assert.Equal(1000m, SaldoDe(contas, contaOrigem.Id));
+        Assert.Equal(500m, SaldoDe(contas, contaDestino.Id));
+    }
+
+    // Vai buscar a conta ao repositório e confirma que existe (evita o "!").
+    private static decimal SaldoDe(ContaRepositoryFake contas, Guid contaId)
+    {
+        var conta = contas.ObterPorId(contaId);
+        Assert.NotNull(conta);
+        return conta.Saldo;
     }
 
     private static EfetuarTransferencia CriarCasoDeUso(

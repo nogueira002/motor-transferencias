@@ -47,7 +47,7 @@ public class EfetuarTransferencia
         {
             // Fica Pendente: não mexe nos saldos.
             _transferenciaRepository.Guardar(transferencia);
-            _notificador.NotificarTransferencia(contaOrigemId, "Transferência pendente de aprovação.");
+            _notificador.Notificar(contaOrigemId, "Transferência pendente de aprovação.");
             return transferencia;
         }
 
@@ -60,8 +60,8 @@ public class EfetuarTransferencia
 
         
         _transferenciaRepository.Guardar(transferencia);
-        _notificador.NotificarTransferencia(contaOrigemId, "Transferência concluída com sucesso.");
-        _notificador.NotificarTransferencia(contaDestinoId, "Recebimento de transferência concluído com sucesso.");
+        _notificador.Notificar(contaOrigemId, "Transferência concluída com sucesso.");
+        _notificador.Notificar(contaDestinoId, "Recebimento de transferência concluído com sucesso.");
 
         return transferencia;
     }
