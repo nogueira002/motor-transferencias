@@ -1,3 +1,4 @@
+using MotorTransferencias.Aplicacao.Ports.Entrada;
 using MotorTransferencias.Aplicacao.Ports.Saida;
 using MotorTransferencias.Dominio.Entidades;
 using MotorTransferencias.Dominio.Excecoes;
@@ -5,7 +6,7 @@ using MotorTransferencias.Dominio.Politicas;
 
 namespace MotorTransferencias.Aplicacao.CasosDeUso;
 
-public class EfetuarTransferencia
+public class EfetuarTransferencia : IEfetuarTransferencia
 {
     private readonly IContaRepository _contas;
     private readonly ITransferenciaRepository _transferenciaRepository;
