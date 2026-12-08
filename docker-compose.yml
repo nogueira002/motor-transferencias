@@ -1,0 +1,23 @@
+# Base de dados PostgreSQL para desenvolvimento (adapters A3 e A5).
+# Arrancar:  docker compose up -d
+# Parar:     docker compose down        (os dados ficam no volume)
+# Apagar:    docker compose down -v     (apaga também os dados)
+services:
+  postgres:
+    image: postgres:17
+    container_name: motor-postgres
+    environment:
+      POSTGRES_DB: motor_transferencias
+      POSTGRES_USER: motor
+      POSTGRES_PASSWORD: motor_dev   # só para desenvolvimento local
+    ports:
+      - "5433:5432"                  # 5433 no Mac -> 5432 no contentor
+    volumes:
+      - motor-dados:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U motor -d motor_transferencias"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  motor-dados:
