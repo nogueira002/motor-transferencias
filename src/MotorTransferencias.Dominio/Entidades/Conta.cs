@@ -16,6 +16,13 @@ public class Conta
 
     public IReadOnlyCollection<Titular> Titulares => _titulares.AsReadOnly();
 
+    // Só para o EF Core (reconstruir o objeto a partir da base de dados).
+    // É private: ninguém de fora o consegue usar, por isso as regras continuam protegidas.
+    private Conta()
+    {
+        Iban = string.Empty;
+    }
+
     public Conta(string iban, decimal saldo, EstadoConta estado)
     {
         if (!IbanValido(iban))

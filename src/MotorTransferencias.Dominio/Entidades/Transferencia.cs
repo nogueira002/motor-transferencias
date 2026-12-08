@@ -13,6 +13,10 @@ public class Transferencia
     public Guid ContaOrigemId { get; private set; }
     public Guid ContaDestinoId { get; private set; }
 
+    // Só para o EF Core (reconstruir o objeto a partir da base de dados).
+    // É private: ninguém de fora o consegue usar, por isso as regras continuam protegidas.
+    private Transferencia() { }
+
     public Transferencia(decimal valor, DateTime dataTransferencia, Guid contaOrigem, Guid contaDestino)
     {
         if (valor <= 0)

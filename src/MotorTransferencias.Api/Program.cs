@@ -1,23 +1,61 @@
+using Microsoft.EntityFrameworkCore;
+using MotorTransferencias.Aplicacao.CasosDeUso;
+using MotorTransferencias.Aplicacao.Ports.Entrada;
+using MotorTransferencias.Aplicacao.Ports.Saida;
+using MotorTransferencias.Dominio.Politicas;
+using MotorTransferencias.Infraestrutura.Notificacao;
+using MotorTransferencias.Infraestrutura.Persistencia;
+using MotorTransferencias.Infraestrutura.Tempo;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-
 builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+
+// =====================================================================
+// LIGAÇÕES: cada port (tomada) recebe o seu adapter (ficha).
+// Para trocar de adapter (RNF05) muda-se SÓ uma linha aqui.
+// =====================================================================
+
+// Base de dados PostgreSQL (dados de ligação em appsettings.Development.json)
+builder.Services.AddDbContext<MotorDbContext>(opcoes =>
+    opcoes.UseNpgsql(builder.Configuration.GetConnectionString("MotorDb")));
+
+// Ports de SAÍDA → adapters
+builder.Services.AddScoped<IContaRepository, ContaRepositoryPostgres>();                 // P5 → A3
+builder.Services.AddScoped<ITransferenciaRepository, TransferenciaRepositoryPostgres>(); // P6 → A5
+builder.Services.AddSingleton<INotificador, NotificadorConsola>();                       // P7 → A7
+builder.Services.AddSingleton<IRelogio, RelogioSistema>();                               // P8 → A8
+
+// Políticas do domínio (Strategy): RN05 acima de 1 000 € fica pendente, RN06 limite diário de 5 000 €
+builder.Services.AddSingleton<IPoliticaAprovacao>(new AprovacaoPorMontante(1000m));
+builder.Services.AddSingleton<IPoliticaLimiteDiario>(new LimiteDiarioFixo(5000m));
+
+// Casos de uso
+builder.Services.AddScoped<EfetuarTransferencia>();
+builder.Services.AddScoped<ConsultarTransferenciasPendentes>();
+builder.Services.AddScoped<AprovarTransferencia>();
+builder.Services.AddScoped<RejeitarTransferencia>();
+builder.Services.AddScoped<AbrirConta>();
+builder.Services.AddScoped<BloquearConta>();
+builder.Services.AddScoped<DesbloquearConta>();
+builder.Services.AddScoped<ConsultarSaldoMovimentos>();
+
+// Ports de ENTRADA → quem os implementa (os controllers só conhecem estas interfaces)
+builder.Services.AddScoped<IEfetuarTransferencia, EfetuarTransferencia>(); // P1
+builder.Services.AddScoped<IGerirPendentes, GerirPendentes>();             // P2
+builder.Services.AddScoped<IGerirContas, GerirContas>();                   // P3
+// P4 (IConsultarContas) liga-se quando o UC03 estiver feito.
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
 
 app.UseHttpsRedirection();
-
 app.UseAuthorization();
-
 app.MapControllers();
 
 app.Run();

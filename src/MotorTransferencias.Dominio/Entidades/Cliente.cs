@@ -10,6 +10,13 @@ public class Cliente
     public string Email { get; private set; }
     public string Cc { get; private set; }
 
+    // Só para o EF Core (reconstruir o objeto a partir da base de dados).
+    // É private: ninguém de fora o consegue usar, por isso as regras continuam protegidas.
+    private Cliente()
+    {
+        Nome = Nif = Email = Cc = string.Empty;
+    }
+
     public Cliente(Guid id, string nome, string nif, string email, string cc)
     {
         if (string.IsNullOrWhiteSpace(nome))
