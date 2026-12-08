@@ -11,4 +11,7 @@ public interface IContaRepository
     Conta? ObterPorId(Guid id);
 
     void Guardar(Conta conta);
+
+    // Devolve as contas onde o cliente é titular (principal ou secundário).
+    IReadOnlyList<Conta> ListarPorCliente(Guid clienteId);
 }

@@ -40,12 +40,13 @@ builder.Services.AddScoped<AbrirConta>();
 builder.Services.AddScoped<BloquearConta>();
 builder.Services.AddScoped<DesbloquearConta>();
 builder.Services.AddScoped<ConsultarSaldoMovimentos>();
+builder.Services.AddScoped<ListarContasDoCliente>();
 
 // Ports de ENTRADA → quem os implementa (os controllers só conhecem estas interfaces)
 builder.Services.AddScoped<IEfetuarTransferencia, EfetuarTransferencia>(); // P1
 builder.Services.AddScoped<IGerirPendentes, GerirPendentes>();             // P2
 builder.Services.AddScoped<IGerirContas, GerirContas>();                   // P3
-// P4 (IConsultarContas) liga-se quando o UC03 estiver feito.
+builder.Services.AddScoped<IConsultarContas, ConsultarContas>();           // P4
 
 var app = builder.Build();
 

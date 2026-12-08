@@ -22,4 +22,9 @@ public class ContaRepositoryFake : IContaRepository
         else
             _contas.Add(conta);
     }
+
+    public IReadOnlyList<Conta> ListarPorCliente(Guid clienteId)
+    {
+        return _contas.Where(c => c.Titulares.Any(t => t.Cliente.Id == clienteId)).ToList();
+    }
 }

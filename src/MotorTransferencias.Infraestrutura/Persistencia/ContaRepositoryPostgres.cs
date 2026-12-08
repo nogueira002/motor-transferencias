@@ -33,4 +33,14 @@ public class ContaRepositoryPostgres : IContaRepository
 
         _db.SaveChanges();
     }
+
+    public IReadOnlyList<Conta> ListarPorCliente(Guid clienteId)
+    {
+        // SELECT ... FROM contas JOIN titulares JOIN clientes WHERE clientes.id = @clienteId
+        return _db.Contas
+            .Include(c => c.Titulares)
+                .ThenInclude(t => t.Cliente)
+            .Where(c => c.Titulares.Any(t => t.Cliente.Id == clienteId))
+            .ToList();
+    }
 }
