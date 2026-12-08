@@ -1,6 +1,7 @@
 
 using MotorTransferencias.Aplicacao.Ports.Saida;
 using MotorTransferencias.Dominio.Entidades;
+using MotorTransferencias.Dominio.Enums;
 
 namespace MotorTransferencias.Testes.Fakes;
 
@@ -29,5 +30,10 @@ public class TransferenciaRepositoryFake : ITransferenciaRepository
             .Where(t => t.ContaOrigemId == contaOrigemId
                 && t.DataTransferencia.Date == dia.Date)
             .Sum(t => t.Valor);
+    }
+
+    public IReadOnlyList<Transferencia> ListarPendentes()
+    {
+        return _transferencias.Where(t => t.Estado == EstadoTransferencia.Pendente).ToList();
     }
 }

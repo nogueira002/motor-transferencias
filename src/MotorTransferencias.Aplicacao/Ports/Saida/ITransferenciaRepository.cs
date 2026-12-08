@@ -10,4 +10,6 @@ public interface ITransferenciaRepository
     void Guardar(Transferencia transferencia);
 
     decimal TotalTransferidoHoje(Guid contaOrigemId, DateTime dia);
-}
+    
+    IReadOnlyList<Transferencia> ListarPendentes();
+} 
