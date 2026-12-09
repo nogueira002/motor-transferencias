@@ -1,7 +1,9 @@
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using MotorTransferencias.Aplicacao.CasosDeUso;
 using MotorTransferencias.Aplicacao.Ports.Entrada;
 using MotorTransferencias.Aplicacao.Ports.Saida;
+using MotorTransferencias.Dominio.Excecoes;
 using MotorTransferencias.Dominio.Politicas;
 using MotorTransferencias.Infraestrutura.Notificacao;
 using MotorTransferencias.Infraestrutura.Persistencia;
@@ -49,6 +51,22 @@ builder.Services.AddScoped<IGerirContas, GerirContas>();                   // P3
 builder.Services.AddScoped<IConsultarContas, ConsultarContas>();           // P4
 
 var app = builder.Build();
+// Tratador de erros unico, com regras de negócio
+app.UseExceptionHandler(errors => errors.Run(async contexto =>
+{
+    var excecao = contexto.Features.Get<IExceptionHandlerFeature>()?.Error;
+
+    if(excecao is RegraNegocioException)
+    {
+        contexto.Response.StatusCode = StatusCodes.Status400BadRequest;
+        await contexto.Response.WriteAsJsonAsync(new {erro = excecao.Message});
+    }
+    else
+    {
+        contexto.Response.StatusCode = StatusCodes.Status500InternalServerError;
+        await contexto.Response.WriteAsJsonAsync(new {erro = "Erro interno."});
+    }
+}));
 
 if (app.Environment.IsDevelopment())
 {
