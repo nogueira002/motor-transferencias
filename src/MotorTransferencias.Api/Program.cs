@@ -18,16 +18,28 @@ builder.Services.AddOpenApi();
 
 // =====================================================================
 // LIGAÇÕES: cada port (tomada) recebe o seu adapter (ficha).
-// Para trocar de adapter (RNF05) muda-se SÓ uma linha aqui.
+// Para trocar de adapter (RNF05) muda-se só a configuração, nunca o domínio nem os casos de uso.
 // =====================================================================
 
-// Base de dados PostgreSQL (dados de ligação em appsettings.Development.json)
-builder.Services.AddDbContext<MotorDbContext>(opcoes =>
-    opcoes.UseNpgsql(builder.Configuration.GetConnectionString("MotorDb")));
+// Persistência: "Postgres" (A3 + A5) ou "Memoria" (A4), escolhida em appsettings.json → "Persistencia".
+// O domínio e os casos de uso são exatamente os mesmos nos dois casos (RNF05).
+if (builder.Configuration["Persistencia"] == "Memoria")
+{
+    // Em memória: Singleton, senão cada pedido HTTP recebia uma lista nova e vazia.
+    builder.Services.AddSingleton<IContaRepository, ContaRepositoryMemoria>();                 // P5 → A4
+    builder.Services.AddSingleton<ITransferenciaRepository, TransferenciaRepositoryMemoria>(); // P6 → memória
+}
+else
+{
+    // Base de dados PostgreSQL (dados de ligação em appsettings.Development.json)
+    builder.Services.AddDbContext<MotorDbContext>(opcoes =>
+        opcoes.UseNpgsql(builder.Configuration.GetConnectionString("MotorDb")));
 
-// Ports de SAÍDA → adapters
-builder.Services.AddScoped<IContaRepository, ContaRepositoryPostgres>();                 // P5 → A3
-builder.Services.AddScoped<ITransferenciaRepository, TransferenciaRepositoryPostgres>(); // P6 → A5
+    builder.Services.AddScoped<IContaRepository, ContaRepositoryPostgres>();                 // P5 → A3
+    builder.Services.AddScoped<ITransferenciaRepository, TransferenciaRepositoryPostgres>(); // P6 → A5
+}
+
+// Restantes ports de SAÍDA → adapters
 builder.Services.AddSingleton<INotificador, NotificadorConsola>();                       // P7 → A7
 builder.Services.AddSingleton<IRelogio, RelogioSistema>();                               // P8 → A8
 

@@ -120,21 +120,32 @@ Qualquer outro erro inesperado devolve `500` com `{ "erro": "Erro interno." }`, 
 
 Uma das vantagens da Arquitetura Hexagonal é permitir trocar a implementação de um componente sem alterar a lógica de negócio.
 
-Por exemplo, para substituir o repositório PostgreSQL por uma implementação em memória, basta alterar o registo da dependência no `Program.cs`.
+O port P5 (`IContaRepository`) tem dois adapters: **A3** `ContaRepositoryPostgres` (base de dados) e **A4** `ContaRepositoryMemoria` (memória). A escolha é feita na configuração, em `src/MotorTransferencias.Api/appsettings.json`:
 
-**Implementação atual (PostgreSQL):**
-
-```csharp
-builder.Services.AddScoped<IContaRepository, ContaRepositoryPostgres>();
+```json
+"Persistencia": "Postgres"
 ```
 
-**Implementação alternativa (Memória):**
+Para usar a memória, muda-se para `"Memoria"`, ou arranca-se a API sem mexer em ficheiros:
 
-```csharp
-builder.Services.AddScoped<IContaRepository, ContaRepositoryMemoria>();
+```bash
+Persistencia=Memoria dotnet run --project src/MotorTransferencias.Api
 ```
 
-Desta forma, a aplicação continua a utilizar a mesma interface, independentemente da implementação escolhida.
+Neste modo não é preciso Docker nem base de dados, e os dados perdem-se ao reiniciar a API. O `Program.cs` liga os ports ao adapter escolhido:
+
+```csharp
+// Memória
+builder.Services.AddSingleton<IContaRepository, ContaRepositoryMemoria>();   // P5 → A4
+// PostgreSQL
+builder.Services.AddScoped<IContaRepository, ContaRepositoryPostgres>();     // P5 → A3
+```
+
+Notas:
+- Em memória o registo é `AddSingleton`: com `AddScoped`, cada pedido HTTP recebia uma lista nova e vazia.
+- As transferências acompanham as contas (`TransferenciaRepositoryMemoria`), porque na base de dados cada transferência aponta para uma conta da tabela `contas`.
+
+O domínio e os casos de uso não mudam uma única linha entre os dois modos.
 
 ## Decisões e notas técnicas
 
