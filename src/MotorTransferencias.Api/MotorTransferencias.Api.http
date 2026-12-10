@@ -43,7 +43,7 @@ Content-Type: application/json
 
 @contaAna = {{abrirAna.response.body.$.id}}
 @contaRui = {{abrirRui.response.body.$.id}}
-@clienteAna = {{abrirAna.response.body.$.titulares[0].cliente.id}}
+@clienteAna = {{abrirAna.response.body.$.titulares[0].clienteId}}
 
 ### 3. UC03 – Listar as contas da Ana  → 200
 GET {{host}}/api/contas/cliente/{{clienteAna}}

@@ -12,6 +12,25 @@ jobs:
     name: Build, Test and Analyze
     runs-on: ubuntu-latest
 
+    # PostgreSQL para os testes de integração (adapters A3 e A5), igual ao do docker-compose.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: motor_transferencias
+          POSTGRES_USER: motor
+          POSTGRES_PASSWORD: motor_dev
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U motor"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      MOTOR_DB_TESTES: Host=localhost;Port=5433;Database=motor_transferencias_testes;Username=motor;Password=motor_dev
+
     steps:
       # CHECKOUT
       - name: Checkout repository

@@ -1,3 +1,4 @@
+using MotorTransferencias.Aplicacao.Excecoes;
 using MotorTransferencias.Aplicacao.Ports.Saida;
 using MotorTransferencias.Dominio.Excecoes;
 
@@ -24,7 +25,7 @@ public class ConsultarSaldoMovimentos
         var conta = _contaRepository.ObterPorId(contaId);
 
         if (conta is null)
-            throw new RegraNegocioException("Conta não encontrada.");
+            throw new NaoEncontradoException("Conta não encontrada.");
 
         // 2. Ir buscar os movimentos da conta (P6) – quem filtra é o adapter
         var movimentos = _transferenciaRepository.ListarPorConta(contaId);

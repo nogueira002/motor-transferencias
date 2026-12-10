@@ -1,6 +1,7 @@
 
 using Microsoft.AspNetCore.Mvc;
 using MotorTransferencias.Api.Dtos;
+using MotorTransferencias.Aplicacao.Excecoes;
 using MotorTransferencias.Aplicacao.Ports.Entrada;
 using MotorTransferencias.Dominio.Enums;
 using MotorTransferencias.Dominio.Excecoes;
@@ -34,9 +35,9 @@ public class TransferenciasController : ControllerBase
 
         // Fluxo 1 do relatório: pendente (RN05) → 202 Accepted; concluída → 201 Created.
         if (transferencia.Estado == EstadoTransferencia.Pendente)
-            return Accepted(transferencia);
+            return Accepted(RespostaTransferencia.De(transferencia));
 
-        return StatusCode(StatusCodes.Status201Created, transferencia);
+        return StatusCode(StatusCodes.Status201Created, RespostaTransferencia.De(transferencia));
     }
 
     // UC04 – GET /api/transferencias/pendentes
@@ -45,7 +46,7 @@ public class TransferenciasController : ControllerBase
     {
         var transferencias = _pendentes.ListarPendentes();
 
-        return Ok(transferencias);
+        return Ok(transferencias.Select(RespostaTransferencia.De));
     }
 
     // UC05 – POST /api/transferencias/{id}/aprovar
@@ -59,7 +60,8 @@ public class TransferenciasController : ControllerBase
         {
             _pendentes.Aprovar(id);
         }
-        catch (RegraNegocioException excecao)
+        // "Não encontrada" não é conflito: deixa passar para o tratador de erros responder 404.
+        catch (RegraNegocioException excecao) when (excecao is not NaoEncontradoException)
         {
             return Conflict(new { erro = excecao.Message });
         }

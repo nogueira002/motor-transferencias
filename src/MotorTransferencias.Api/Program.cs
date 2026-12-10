@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using MotorTransferencias.Api.Middlewares;
 using MotorTransferencias.Aplicacao.CasosDeUso;
+using MotorTransferencias.Aplicacao.Excecoes;
 using MotorTransferencias.Aplicacao.Ports.Entrada;
 using MotorTransferencias.Aplicacao.Ports.Saida;
 using MotorTransferencias.Dominio.Excecoes;
@@ -73,12 +74,18 @@ builder.Services.AddScoped<IGerirContas, GerirContas>();                   // P3
 builder.Services.AddScoped<IConsultarContas, ConsultarContas>();           // P4
 
 var app = builder.Build();
-// Tratador de erros unico, com regras de negócio
+// Tratador de erros único: não encontrado → 404; regra de negócio violada → 400; outro erro → 500.
 app.UseExceptionHandler(errors => errors.Run(async contexto =>
 {
     var excecao = contexto.Features.Get<IExceptionHandlerFeature>()?.Error;
 
-    if(excecao is RegraNegocioException)
+    // A ordem importa: NaoEncontradoException também é uma RegraNegocioException, por isso vem primeiro.
+    if (excecao is NaoEncontradoException)
+    {
+        contexto.Response.StatusCode = StatusCodes.Status404NotFound;
+        await contexto.Response.WriteAsJsonAsync(new { erro = excecao.Message });
+    }
+    else if (excecao is RegraNegocioException)
     {
         contexto.Response.StatusCode = StatusCodes.Status400BadRequest;
         await contexto.Response.WriteAsJsonAsync(new {erro = excecao.Message});

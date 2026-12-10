@@ -7,5 +7,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/MotorTransferencias.Testes/MotorTransferencias.Testes.csproj" />
+    <Project Path="tests/MotorTransferencias.Testes.Integracao/MotorTransferencias.Testes.Integracao.csproj" />
   </Folder>
 </Solution>

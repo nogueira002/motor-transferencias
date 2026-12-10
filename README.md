@@ -49,13 +49,19 @@ http://localhost:5062
 
 O projeto inclui testes automatizados para validar o comportamento e as regras de negócio.
 
-Para executar todos os testes, basta correr:
+Há dois projetos de testes:
+
+| Projeto | O que testa | Precisa de base de dados? |
+|---|---|---|
+| `tests/MotorTransferencias.Testes` | Domínio e casos de uso (**87 testes**), com fakes no lugar dos adapters | Não |
+| `tests/MotorTransferencias.Testes.Integracao` | Adapters PostgreSQL A3 e A5 e a transação da RNF03 (**11 testes**) | Sim (`docker compose up -d`) |
 
 ```bash
-dotnet test
+dotnet test                                   # todos (com o PostgreSQL ligado)
+dotnet test tests/MotorTransferencias.Testes  # só os unitários, sem base de dados
 ```
 
-Atualmente, existem **87 testes**, que podem ser executados sem necessidade de ter a base de dados ligada, uma vez que utilizam fakes para isolar a lógica testada.
+Os testes de integração usam uma base de dados própria (`motor_transferencias_testes`), criada de novo em cada execução, e cada teste é desfeito no fim (rollback), por isso não mexem nos dados de desenvolvimento. A pipeline de CI (`.github/workflows/ci.yml`) arranca um PostgreSQL e corre os dois projetos em cada push para `dev`.
 
 Também está disponível um ficheiro `.http` de demonstração, que permite experimentar os endpoints da API diretamente através de uma ferramenta compatível, como o REST Client do VS Code.
 
@@ -108,7 +114,13 @@ A API disponibiliza os seguintes endpoints, correspondentes aos casos de uso do 
 | UC02 – Consultar saldo e movimentos | `GET` | `/api/contas/{id}/saldo` | — | `200` com saldo e movimentos |
 | UC03 – Listar contas do cliente | `GET` | `/api/contas/cliente/{clienteId}` | — | `200` com a lista de contas |
 
-**Erros:** quando uma regra de negócio é violada (saldo insuficiente, limite diário, conta bloqueada, conta inexistente…), a API responde `400 Bad Request` (ou `409 Conflict` na aprovação de uma pendente) com a mensagem:
+**Erros:** a API responde sempre `{ "erro": "..." }`, com o código certo:
+
+- `404 Not Found` – a conta ou a transferência não existe;
+- `400 Bad Request` – uma regra de negócio foi violada (saldo insuficiente, limite diário, conta bloqueada…);
+- `409 Conflict` – a pendente já não pode ser aprovada (o estado mudou desde o pedido).
+
+Exemplo:
 
 ```json
 { "erro": "Limite diário de transferências excedido." }
@@ -159,6 +171,8 @@ Ao longo do desenvolvimento foram tomadas algumas decisões para garantir uma me
 
 - **Strategy Pattern:** utilizado nas políticas RN05 e RN06, permitindo separar e gerir diferentes regras de negócio sem complicar os casos de uso.
 - **Fakes nos testes:** permitem testar a lógica da aplicação de forma isolada, sem depender de serviços externos ou de uma base de dados real.
+- **DTOs de resposta:** os controllers nunca devolvem as entidades do domínio; convertem-nas em `RespostaConta`, `RespostaTransferencia` e `RespostaSaldoMovimentos`. O domínio pode mudar sem partir a API, e dados sensíveis do cliente (NIF, CC, email) não saem nas respostas.
+- **404 vs 400:** a `NaoEncontradoException` (camada de Aplicação) é um tipo especial de `RegraNegocioException`; o tratador de erros responde `404` para ela e `400` para as restantes regras.
 - **Datas em UTC:** as datas são tratadas em UTC para garantir consistência e evitar problemas relacionados com fusos horários.
 - **Atomicidade (RNF03):** em duas camadas. No domínio, a `Conta` valida as duas pontas (`ValidarDebito` e `ValidarCredito`) antes de qualquer saldo ser alterado. Na infraestrutura, em PostgreSQL, cada pedido que altera dados corre numa única transação (`Api/Middlewares/TransacaoPorPedido.cs`): ou ficam gravadas as duas contas e a transferência, ou não fica nada. A transação está na ponta de fora, por isso o núcleo não sabe que existe base de dados.
 
