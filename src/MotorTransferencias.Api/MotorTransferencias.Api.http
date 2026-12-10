@@ -1,6 +1,173 @@
-@MotorTransferencias.Api_HostAddress = http://localhost:5062
+# =====================================================================
+# Motor de Transferências – demonstração da API (UC01 a UC08)
+#
+# Como usar: arrancar a API e carregar em "Send Request" em cada pedido,
+# POR ORDEM (os pedidos seguintes usam os ids devolvidos pelos anteriores).
+# Funciona no VS Code (extensão REST Client) e no Visual Studio.
+#
+# Para repetir do zero: usar o modo memória, que começa sempre vazio:
+#   Persistencia=Memoria dotnet run --project src/MotorTransferencias.Api
+# (em PostgreSQL, o NIF e o IBAN são únicos: as contas só se abrem uma vez)
+# =====================================================================
 
-GET {{MotorTransferencias.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+@host = http://localhost:5062
 
-###
+### ------------------------------------------------------------------
+### 1. UC07 – Abrir conta da Ana (saldo inicial 3 000 €)  → 200
+# @name abrirAna
+POST {{host}}/api/contas
+Content-Type: application/json
+
+{
+  "nome": "Ana Silva",
+  "nif": "212345672",
+  "email": "ana@exemplo.pt",
+  "cc": "12345678",
+  "iban": "PT63003500001234567890123",
+  "saldoInicial": 3000
+}
+
+### 2. UC07 – Abrir conta do Rui (saldo inicial 0 €)  → 200
+# @name abrirRui
+POST {{host}}/api/contas
+Content-Type: application/json
+
+{
+  "nome": "Rui Costa",
+  "nif": "223456780",
+  "email": "rui@exemplo.pt",
+  "cc": "87654321",
+  "iban": "PT68003500009876543210987",
+  "saldoInicial": 0
+}
+
+@contaAna = {{abrirAna.response.body.$.id}}
+@contaRui = {{abrirRui.response.body.$.id}}
+@clienteAna = {{abrirAna.response.body.$.titulares[0].cliente.id}}
+
+### 3. UC03 – Listar as contas da Ana  → 200
+GET {{host}}/api/contas/cliente/{{clienteAna}}
+
+### ------------------------------------------------------------------
+### 4. UC01 – Transferir 200 € (até 1 000 € conclui logo)  → 201 Created
+POST {{host}}/api/transferencias
+Content-Type: application/json
+
+{
+  "contaOrigemId": "{{contaAna}}",
+  "contaDestinoId": "{{contaRui}}",
+  "valor": 200
+}
+
+### 5. UC01 – Transferir 1 500 € (acima de 1 000 € fica pendente, RN05)  → 202 Accepted
+# @name pendente1
+POST {{host}}/api/transferencias
+Content-Type: application/json
+
+{
+  "contaOrigemId": "{{contaAna}}",
+  "contaDestinoId": "{{contaRui}}",
+  "valor": 1500
+}
+
+### 6. UC04 – Consultar transferências pendentes  → 200 (aparece a de 1 500 €)
+GET {{host}}/api/transferencias/pendentes
+
+### 7. UC05 – Aprovar a pendente  → 200 OK
+POST {{host}}/api/transferencias/{{pendente1.response.body.$.id}}/aprovar
+
+### 8. UC05 – Aprovar outra vez a mesma (já não está pendente)  → 409 Conflict
+POST {{host}}/api/transferencias/{{pendente1.response.body.$.id}}/aprovar
+
+### 9. UC01 – Transferir 1 200 € (fica pendente)  → 202 Accepted
+# @name pendente2
+POST {{host}}/api/transferencias
+Content-Type: application/json
+
+{
+  "contaOrigemId": "{{contaAna}}",
+  "contaDestinoId": "{{contaRui}}",
+  "valor": 1200
+}
+
+### 10. UC06 – Rejeitar a pendente de 1 200 €  → 204
+POST {{host}}/api/transferencias/{{pendente2.response.body.$.id}}/rejeitar
+
+### 11. UC02 – Saldo e movimentos da Ana  → 200 (saldo 1 300 €: 3 000 − 200 − 1 500)
+GET {{host}}/api/contas/{{contaAna}}/saldo
+
+### ------------------------------------------------------------------
+### Regras de negócio violadas  → 400 Bad Request com { "erro": "..." }
+
+### 12. RN01 – Valor tem de ser superior a zero  → 400
+POST {{host}}/api/transferencias
+Content-Type: application/json
+
+{
+  "contaOrigemId": "{{contaAna}}",
+  "contaDestinoId": "{{contaRui}}",
+  "valor": 0
+}
+
+### 13. RN02 – Saldo insuficiente (o Rui tem 1 700 € e tenta enviar 2 000 €)  → 400
+POST {{host}}/api/transferencias
+Content-Type: application/json
+
+{
+  "contaOrigemId": "{{contaRui}}",
+  "contaDestinoId": "{{contaAna}}",
+  "valor": 2000
+}
+
+### 14. RN03 – Origem igual ao destino  → 400
+POST {{host}}/api/transferencias
+Content-Type: application/json
+
+{
+  "contaOrigemId": "{{contaAna}}",
+  "contaDestinoId": "{{contaAna}}",
+  "valor": 50
+}
+
+### 15. RN06 – Limite diário de 5 000 € (a Ana já usou 1 700 € hoje; a rejeitada não conta)  → 400
+POST {{host}}/api/transferencias
+Content-Type: application/json
+
+{
+  "contaOrigemId": "{{contaAna}}",
+  "contaDestinoId": "{{contaRui}}",
+  "valor": 3400
+}
+
+### ------------------------------------------------------------------
+### 16. UC08 – Bloquear a conta do Rui  → 204
+POST {{host}}/api/contas/{{contaRui}}/bloquear
+
+### 17. RN04 – Transferir para uma conta bloqueada  → 400
+POST {{host}}/api/transferencias
+Content-Type: application/json
+
+{
+  "contaOrigemId": "{{contaAna}}",
+  "contaDestinoId": "{{contaRui}}",
+  "valor": 100
+}
+
+### 18. UC02 – Saldo da Ana continua 1 300 € (a transferência falhada não lhe tirou nada, RNF03)  → 200
+GET {{host}}/api/contas/{{contaAna}}/saldo
+
+### 19. UC08 – Desbloquear a conta do Rui  → 204
+POST {{host}}/api/contas/{{contaRui}}/desbloquear
+
+### 20. UC07 – Abrir conta com IBAN inválido  → 400
+POST {{host}}/api/contas
+Content-Type: application/json
+
+{
+  "nome": "Teste",
+  "nif": "250000016",
+  "email": "teste@exemplo.pt",
+  "cc": "11111111",
+  "iban": "PT50000201231234567890155",
+  "saldoInicial": 100
+}

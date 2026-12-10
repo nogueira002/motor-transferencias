@@ -55,7 +55,7 @@ Para executar todos os testes, basta correr:
 dotnet test
 ```
 
-Atualmente, existem **84 testes**, que podem ser executados sem necessidade de ter a base de dados ligada, uma vez que utilizam fakes para isolar a lógica testada.
+Atualmente, existem **87 testes**, que podem ser executados sem necessidade de ter a base de dados ligada, uma vez que utilizam fakes para isolar a lógica testada.
 
 Também está disponível um ficheiro `.http` de demonstração, que permite experimentar os endpoints da API diretamente através de uma ferramenta compatível, como o REST Client do VS Code.
 

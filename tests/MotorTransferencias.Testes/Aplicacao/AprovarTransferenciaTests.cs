@@ -198,6 +198,35 @@ public class AprovarTransferenciaTests
             notificador.Notificacoes[1].Mensagem);
     }
 
+    // RNF03: se o destino foi bloqueado entretanto, a origem NÃO pode ficar debitada.
+    [Fact]
+    public void Aprovar_com_conta_destino_bloqueada_lanca_excecao_e_nao_altera_saldos()
+    {
+        var contas = new ContaRepositoryFake();
+        var transferencias = new TransferenciaRepositoryFake();
+        var notificador = new NotificadorFake();
+
+        var contaOrigem = new Conta("PT50000201231234567890154", 1000m, EstadoConta.Ativa);
+        var contaDestino = new Conta("PT23000201231234567890155", 500m, EstadoConta.Ativa);
+        contaDestino.Bloquear();
+
+        contas.Guardar(contaOrigem);
+        contas.Guardar(contaDestino);
+
+        var transferencia = CriarTransferencia(contaOrigem.Id, contaDestino.Id, 200m);
+        transferencias.Guardar(transferencia);
+
+        var casoDeUso = CriarCasoDeUso(contas, transferencias, notificador);
+
+        var exception = Assert.Throws<RegraNegocioException>(() =>
+            casoDeUso.Executar(transferencia.Id));
+
+        Assert.Equal("A conta está bloqueada e não pode ser creditada.", exception.Message);
+        Assert.Equal(1000m, contas.ObterPorId(contaOrigem.Id)!.Saldo);
+        Assert.Equal(500m, contas.ObterPorId(contaDestino.Id)!.Saldo);
+        Assert.Equal(EstadoTransferencia.Pendente, transferencia.Estado);
+    }
+
     private static Transferencia CriarTransferencia( Guid contaOrigemId, Guid contaDestinoId, decimal valor)
     {
         return new Transferencia(

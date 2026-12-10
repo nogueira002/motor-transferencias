@@ -44,6 +44,11 @@ public class EfetuarTransferencia : IEfetuarTransferencia
         if (!_politicaLimite.Permite(totalHoje, valor))
             throw new RegraNegocioException("Limite diário de transferências excedido.");
 
+        // Valida as duas pontas antes de decidir ou mexer em saldos (RN02, RN04, RNF03).
+        // Também trava logo uma conta bloqueada que tente criar uma transferência pendente.
+        contaOrigem.ValidarDebito(valor);
+        contaDestino.ValidarCredito(valor);
+
         if (_politicaAprovacao.PrecisaAprovacao(valor))
         {
             // Fica Pendente: não mexe nos saldos.
