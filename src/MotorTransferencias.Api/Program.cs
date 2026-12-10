@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
+using MotorTransferencias.Api.Middlewares;
 using MotorTransferencias.Aplicacao.CasosDeUso;
 using MotorTransferencias.Aplicacao.Ports.Entrada;
 using MotorTransferencias.Aplicacao.Ports.Saida;
@@ -23,7 +24,9 @@ builder.Services.AddOpenApi();
 
 // Persistência: "Postgres" (A3 + A5) ou "Memoria" (A4), escolhida em appsettings.json → "Persistencia".
 // O domínio e os casos de uso são exatamente os mesmos nos dois casos (RNF05).
-if (builder.Configuration["Persistencia"] == "Memoria")
+var usarMemoria = builder.Configuration["Persistencia"] == "Memoria";
+
+if (usarMemoria)
 {
     // Em memória: Singleton, senão cada pedido HTTP recebia uma lista nova e vazia.
     builder.Services.AddSingleton<IContaRepository, ContaRepositoryMemoria>();                 // P5 → A4
@@ -86,6 +89,10 @@ app.UseExceptionHandler(errors => errors.Run(async contexto =>
         await contexto.Response.WriteAsJsonAsync(new {erro = "Erro interno."});
     }
 }));
+
+// RNF03: em PostgreSQL, cada pedido que altera dados corre numa transação (ver Middlewares/TransacaoPorPedido.cs).
+if (!usarMemoria)
+    app.UseMiddleware<TransacaoPorPedido>();
 
 if (app.Environment.IsDevelopment())
 {

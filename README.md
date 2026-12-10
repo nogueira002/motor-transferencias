@@ -160,6 +160,7 @@ Ao longo do desenvolvimento foram tomadas algumas decisões para garantir uma me
 - **Strategy Pattern:** utilizado nas políticas RN05 e RN06, permitindo separar e gerir diferentes regras de negócio sem complicar os casos de uso.
 - **Fakes nos testes:** permitem testar a lógica da aplicação de forma isolada, sem depender de serviços externos ou de uma base de dados real.
 - **Datas em UTC:** as datas são tratadas em UTC para garantir consistência e evitar problemas relacionados com fusos horários.
+- **Atomicidade (RNF03):** em duas camadas. No domínio, a `Conta` valida as duas pontas (`ValidarDebito` e `ValidarCredito`) antes de qualquer saldo ser alterado. Na infraestrutura, em PostgreSQL, cada pedido que altera dados corre numa única transação (`Api/Middlewares/TransacaoPorPedido.cs`): ou ficam gravadas as duas contas e a transferência, ou não fica nada. A transação está na ponta de fora, por isso o núcleo não sabe que existe base de dados.
 
 ---
 
