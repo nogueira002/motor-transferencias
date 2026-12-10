@@ -88,7 +88,10 @@ public class Conta
         _titulares.Add(new Titular(cliente, tipo));
     }
 
-    public void Debitar(decimal valor)
+    // Verifica se a conta pode ser debitada, SEM mexer no saldo.
+    // Os casos de uso chamam ValidarDebito e ValidarCredito antes de mexer em qualquer conta:
+    // assim, se uma das pontas falhar, nenhuma das duas fica alterada (RNF03).
+    public void ValidarDebito(decimal valor)
     {
         if (valor <= 0)
             throw new RegraNegocioException(
@@ -101,11 +104,17 @@ public class Conta
         if (Saldo < valor)
             throw new RegraNegocioException(
                 "Saldo insuficiente para debitar o valor especificado.");
+    }
+
+    public void Debitar(decimal valor)
+    {
+        ValidarDebito(valor);
 
         Saldo -= valor;
     }
 
-    public void Creditar(decimal valor)
+    // Verifica se a conta pode ser creditada, SEM mexer no saldo.
+    public void ValidarCredito(decimal valor)
     {
         if (valor <= 0)
             throw new RegraNegocioException(
@@ -114,6 +123,11 @@ public class Conta
         if (Estado == EstadoConta.Bloqueada)
             throw new RegraNegocioException(
                 "A conta está bloqueada e não pode ser creditada.");
+    }
+
+    public void Creditar(decimal valor)
+    {
+        ValidarCredito(valor);
 
         Saldo += valor;
     }

@@ -190,6 +190,55 @@ public class EfetuarTransferenciaTests
         Assert.Equal(500m, SaldoDe(contas, contaDestino.Id));
     }
 
+    // RNF03: se o destino estiver bloqueado, a origem NÃO pode ficar debitada.
+    [Fact]
+    public void Efetuar_transferencia_para_conta_bloqueada_lanca_excecao_e_nao_debita_a_origem()
+    {
+        var contas = new ContaRepositoryFake();
+        var transferencias = new TransferenciaRepositoryFake();
+        var notificador = new NotificadorFake();
+
+        var contaOrigem = new Conta("PT50000201231234567890154", 1000m, EstadoConta.Ativa);
+        var contaDestino = new Conta("PT23000201231234567890155", 500m, EstadoConta.Ativa);
+        contaDestino.Bloquear();
+
+        contas.Guardar(contaOrigem);
+        contas.Guardar(contaDestino);
+
+        var casoDeUso = CriarCasoDeUso(contas, transferencias, notificador);
+
+        var exception = Assert.Throws<RegraNegocioException>(() =>
+            casoDeUso.Executar(contaOrigem.Id, contaDestino.Id, 100m));
+
+        Assert.Equal("A conta está bloqueada e não pode ser creditada.", exception.Message);
+        Assert.Equal(1000m, SaldoDe(contas, contaOrigem.Id));
+        Assert.Equal(500m, SaldoDe(contas, contaDestino.Id));
+    }
+
+    // RN04: uma conta bloqueada também não pode criar uma transferência pendente.
+    [Fact]
+    public void Efetuar_transferencia_pendente_com_conta_origem_bloqueada_lanca_excecao_e_nao_guarda()
+    {
+        var contas = new ContaRepositoryFake();
+        var transferencias = new TransferenciaRepositoryFake();
+        var notificador = new NotificadorFake();
+
+        var contaOrigem = new Conta("PT50000201231234567890154", 10000m, EstadoConta.Ativa);
+        var contaDestino = new Conta("PT23000201231234567890155", 500m, EstadoConta.Ativa);
+        contaOrigem.Bloquear();
+
+        contas.Guardar(contaOrigem);
+        contas.Guardar(contaDestino);
+
+        var casoDeUso = CriarCasoDeUso(contas, transferencias, notificador, montanteAprovacao: 1000m);
+
+        var exception = Assert.Throws<RegraNegocioException>(() =>
+            casoDeUso.Executar(contaOrigem.Id, contaDestino.Id, 5000m));
+
+        Assert.Equal("A conta está bloqueada e não pode ser debitada.", exception.Message);
+        Assert.Empty(transferencias.ListarPendentes());
+    }
+
     // Vai buscar a conta ao repositório e confirma que existe (evita o "!").
     private static decimal SaldoDe(ContaRepositoryFake contas, Guid contaId)
     {

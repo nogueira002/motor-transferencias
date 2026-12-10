@@ -35,7 +35,12 @@ public class AprovarTransferencia
 
         if (contaOrigem is null || contaDestino is null)
             throw new RegraNegocioException("Contas envolvidas na transferência não encontradas.");
-       
+
+        // Volta a validar as duas pontas antes de mexer em saldos: o saldo ou o estado
+        // das contas podem ter mudado desde o pedido (Fluxo 2 do relatório, RNF03).
+        contaOrigem.ValidarDebito(transferencia.Valor);
+        contaDestino.ValidarCredito(transferencia.Valor);
+
         contaOrigem.Debitar(transferencia.Valor);
         contaDestino.Creditar(transferencia.Valor);
         transferencia.Concluir();

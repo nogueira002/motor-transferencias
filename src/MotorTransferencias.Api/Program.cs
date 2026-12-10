@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
+using MotorTransferencias.Api.Middlewares;
 using MotorTransferencias.Aplicacao.CasosDeUso;
 using MotorTransferencias.Aplicacao.Ports.Entrada;
 using MotorTransferencias.Aplicacao.Ports.Saida;
@@ -18,17 +19,36 @@ builder.Services.AddOpenApi();
 
 // =====================================================================
 // LIGAÇÕES: cada port (tomada) recebe o seu adapter (ficha).
-// Para trocar de adapter (RNF05) muda-se SÓ uma linha aqui.
+// Para trocar de adapter (RNF05) muda-se só a configuração, nunca o domínio nem os casos de uso.
 // =====================================================================
 
-// Base de dados PostgreSQL (dados de ligação em appsettings.Development.json)
-builder.Services.AddDbContext<MotorDbContext>(opcoes =>
-    opcoes.UseNpgsql(builder.Configuration.GetConnectionString("MotorDb")));
+// Persistência: "Postgres" (A3 + A5) ou "Memoria" (A4), escolhida em appsettings.json → "Persistencia".
+// O domínio e os casos de uso são exatamente os mesmos nos dois casos (RNF05).
+var usarMemoria = builder.Configuration["Persistencia"] == "Memoria";
 
-// Ports de SAÍDA → adapters
-builder.Services.AddScoped<IContaRepository, ContaRepositoryPostgres>();                 // P5 → A3
-builder.Services.AddScoped<ITransferenciaRepository, TransferenciaRepositoryPostgres>(); // P6 → A5
-builder.Services.AddSingleton<INotificador, NotificadorConsola>();                       // P7 → A7
+if (usarMemoria)
+{
+    // Em memória: Singleton, senão cada pedido HTTP recebia uma lista nova e vazia.
+    builder.Services.AddSingleton<IContaRepository, ContaRepositoryMemoria>();                 // P5 → A4
+    builder.Services.AddSingleton<ITransferenciaRepository, TransferenciaRepositoryMemoria>(); // P6 → memória
+}
+else
+{
+    // Base de dados PostgreSQL (dados de ligação em appsettings.Development.json)
+    builder.Services.AddDbContext<MotorDbContext>(opcoes =>
+        opcoes.UseNpgsql(builder.Configuration.GetConnectionString("MotorDb")));
+
+    builder.Services.AddScoped<IContaRepository, ContaRepositoryPostgres>();                 // P5 → A3
+    builder.Services.AddScoped<ITransferenciaRepository, TransferenciaRepositoryPostgres>(); // P6 → A5
+}
+
+// Restantes ports de SAÍDA → adapters
+// Notificação: "Consola" (A7) ou "Email" (A6, envio simulado), escolhida em appsettings.json → "Notificacao".
+if (builder.Configuration["Notificacao"] == "Email")
+    builder.Services.AddSingleton<INotificador, NotificadorEmail>();                      // P7 → A6
+else
+    builder.Services.AddSingleton<INotificador, NotificadorConsola>();                    // P7 → A7
+
 builder.Services.AddSingleton<IRelogio, RelogioSistema>();                               // P8 → A8
 
 // Políticas do domínio (Strategy): RN05 acima de 1 000 € fica pendente, RN06 limite diário de 5 000 €
@@ -69,6 +89,10 @@ app.UseExceptionHandler(errors => errors.Run(async contexto =>
         await contexto.Response.WriteAsJsonAsync(new {erro = "Erro interno."});
     }
 }));
+
+// RNF03: em PostgreSQL, cada pedido que altera dados corre numa transação (ver Middlewares/TransacaoPorPedido.cs).
+if (!usarMemoria)
+    app.UseMiddleware<TransacaoPorPedido>();
 
 if (app.Environment.IsDevelopment())
 {

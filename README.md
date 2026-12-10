@@ -55,7 +55,7 @@ Para executar todos os testes, basta correr:
 dotnet test
 ```
 
-Atualmente, existem **84 testes**, que podem ser executados sem necessidade de ter a base de dados ligada, uma vez que utilizam fakes para isolar a lógica testada.
+Atualmente, existem **87 testes**, que podem ser executados sem necessidade de ter a base de dados ligada, uma vez que utilizam fakes para isolar a lógica testada.
 
 Também está disponível um ficheiro `.http` de demonstração, que permite experimentar os endpoints da API diretamente através de uma ferramenta compatível, como o REST Client do VS Code.
 
@@ -93,9 +93,9 @@ A API disponibiliza os seguintes endpoints, correspondentes aos casos de uso do 
 
 | UC | Método | Rota | Corpo (JSON) | Resposta |
 |---|---|---|---|---|
-| UC01 – Efetuar transferência | `POST` | `/api/transferencias` | `{ "contaOrigemId", "contaDestinoId", "valor" }` | `200` com a transferência (`Concluida` ou `Pendente`) |
+| UC01 – Efetuar transferência | `POST` | `/api/transferencias` | `{ "contaOrigemId", "contaDestinoId", "valor" }` | `201` com a transferência `Concluida`, ou `202` se ficar `Pendente` (RN05) |
 | UC04 – Consultar pendentes | `GET` | `/api/transferencias/pendentes` | — | `200` com a lista (pode vir vazia) |
-| UC05 – Aprovar transferência | `POST` | `/api/transferencias/{id}/aprovar` | — | `204` sem conteúdo |
+| UC05 – Aprovar transferência | `POST` | `/api/transferencias/{id}/aprovar` | — | `200`, ou `409` se já não for possível aprovar |
 | UC06 – Rejeitar transferência | `POST` | `/api/transferencias/{id}/rejeitar` | — | `204` sem conteúdo |
 
 **Contas** – `ContasController` (A2, ports P3 e P4)
@@ -108,7 +108,7 @@ A API disponibiliza os seguintes endpoints, correspondentes aos casos de uso do 
 | UC02 – Consultar saldo e movimentos | `GET` | `/api/contas/{id}/saldo` | — | `200` com saldo e movimentos |
 | UC03 – Listar contas do cliente | `GET` | `/api/contas/cliente/{clienteId}` | — | `200` com a lista de contas |
 
-**Erros:** quando uma regra de negócio é violada (saldo insuficiente, limite diário, conta bloqueada, conta inexistente…), a API responde `400 Bad Request` com a mensagem:
+**Erros:** quando uma regra de negócio é violada (saldo insuficiente, limite diário, conta bloqueada, conta inexistente…), a API responde `400 Bad Request` (ou `409 Conflict` na aprovação de uma pendente) com a mensagem:
 
 ```json
 { "erro": "Limite diário de transferências excedido." }
@@ -120,21 +120,38 @@ Qualquer outro erro inesperado devolve `500` com `{ "erro": "Erro interno." }`, 
 
 Uma das vantagens da Arquitetura Hexagonal é permitir trocar a implementação de um componente sem alterar a lógica de negócio.
 
-Por exemplo, para substituir o repositório PostgreSQL por uma implementação em memória, basta alterar o registo da dependência no `Program.cs`.
+O port P5 (`IContaRepository`) tem dois adapters: **A3** `ContaRepositoryPostgres` (base de dados) e **A4** `ContaRepositoryMemoria` (memória). A escolha é feita na configuração, em `src/MotorTransferencias.Api/appsettings.json`:
 
-**Implementação atual (PostgreSQL):**
-
-```csharp
-builder.Services.AddScoped<IContaRepository, ContaRepositoryPostgres>();
+```json
+"Persistencia": "Postgres"
 ```
 
-**Implementação alternativa (Memória):**
+Para usar a memória, muda-se para `"Memoria"`, ou arranca-se a API sem mexer em ficheiros:
 
-```csharp
-builder.Services.AddScoped<IContaRepository, ContaRepositoryMemoria>();
+```bash
+Persistencia=Memoria dotnet run --project src/MotorTransferencias.Api
 ```
 
-Desta forma, a aplicação continua a utilizar a mesma interface, independentemente da implementação escolhida.
+Neste modo não é preciso Docker nem base de dados, e os dados perdem-se ao reiniciar a API. O `Program.cs` liga os ports ao adapter escolhido:
+
+```csharp
+// Memória
+builder.Services.AddSingleton<IContaRepository, ContaRepositoryMemoria>();   // P5 → A4
+// PostgreSQL
+builder.Services.AddScoped<IContaRepository, ContaRepositoryPostgres>();     // P5 → A3
+```
+
+Notas:
+- Em memória o registo é `AddSingleton`: com `AddScoped`, cada pedido HTTP recebia uma lista nova e vazia.
+- As transferências acompanham as contas (`TransferenciaRepositoryMemoria`), porque na base de dados cada transferência aponta para uma conta da tabela `contas`.
+
+O domínio e os casos de uso não mudam uma única linha entre os dois modos.
+
+O mesmo acontece com o port P7 (`INotificador`): **A7** `NotificadorConsola` ou **A6** `NotificadorEmail` (envio simulado, registado no log), escolhido em `"Notificacao": "Consola"` ou `"Email"`:
+
+```bash
+Persistencia=Memoria Notificacao=Email dotnet run --project src/MotorTransferencias.Api
+```
 
 ## Decisões e notas técnicas
 
@@ -143,6 +160,7 @@ Ao longo do desenvolvimento foram tomadas algumas decisões para garantir uma me
 - **Strategy Pattern:** utilizado nas políticas RN05 e RN06, permitindo separar e gerir diferentes regras de negócio sem complicar os casos de uso.
 - **Fakes nos testes:** permitem testar a lógica da aplicação de forma isolada, sem depender de serviços externos ou de uma base de dados real.
 - **Datas em UTC:** as datas são tratadas em UTC para garantir consistência e evitar problemas relacionados com fusos horários.
+- **Atomicidade (RNF03):** em duas camadas. No domínio, a `Conta` valida as duas pontas (`ValidarDebito` e `ValidarCredito`) antes de qualquer saldo ser alterado. Na infraestrutura, em PostgreSQL, cada pedido que altera dados corre numa única transação (`Api/Middlewares/TransacaoPorPedido.cs`): ou ficam gravadas as duas contas e a transferência, ou não fica nada. A transação está na ponta de fora, por isso o núcleo não sabe que existe base de dados.
 
 ---
 
