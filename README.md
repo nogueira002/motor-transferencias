@@ -147,6 +147,12 @@ Notas:
 
 O domínio e os casos de uso não mudam uma única linha entre os dois modos.
 
+O mesmo acontece com o port P7 (`INotificador`): **A7** `NotificadorConsola` ou **A6** `NotificadorEmail` (envio simulado, registado no log), escolhido em `"Notificacao": "Consola"` ou `"Email"`:
+
+```bash
+Persistencia=Memoria Notificacao=Email dotnet run --project src/MotorTransferencias.Api
+```
+
 ## Decisões e notas técnicas
 
 Ao longo do desenvolvimento foram tomadas algumas decisões para garantir uma melhor organização e facilidade de manutenção:

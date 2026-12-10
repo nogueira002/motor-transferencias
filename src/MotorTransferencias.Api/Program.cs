@@ -40,7 +40,12 @@ else
 }
 
 // Restantes ports de SAÍDA → adapters
-builder.Services.AddSingleton<INotificador, NotificadorConsola>();                       // P7 → A7
+// Notificação: "Consola" (A7) ou "Email" (A6, envio simulado), escolhida em appsettings.json → "Notificacao".
+if (builder.Configuration["Notificacao"] == "Email")
+    builder.Services.AddSingleton<INotificador, NotificadorEmail>();                      // P7 → A6
+else
+    builder.Services.AddSingleton<INotificador, NotificadorConsola>();                    // P7 → A7
+
 builder.Services.AddSingleton<IRelogio, RelogioSistema>();                               // P8 → A8
 
 // Políticas do domínio (Strategy): RN05 acima de 1 000 € fica pendente, RN06 limite diário de 5 000 €
