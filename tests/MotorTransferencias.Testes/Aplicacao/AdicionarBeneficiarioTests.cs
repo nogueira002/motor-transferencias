@@ -1,4 +1,5 @@
 using MotorTransferencias.Aplicacao.CasosDeUso;
+using MotorTransferencias.Aplicacao.Excecoes;
 using MotorTransferencias.Dominio.Entidades;
 using MotorTransferencias.Dominio.Excecoes;
 using MotorTransferencias.Testes.Fakes;
@@ -55,7 +56,7 @@ public class AdicionarBeneficiarioTests
     [Fact]
     public void Executar_ComContaInexistente_DeveLancarExcecao()
     {
-        var excecao = Assert.Throws<RegraNegocioException>(() =>
+        var excecao = Assert.Throws<NaoEncontradoException>(() =>
             _casoDeUso.Executar(Guid.NewGuid(), "Maria Silva", IbanMaria));
 
         Assert.Equal("Conta não encontrada.", excecao.Message);
@@ -64,7 +65,7 @@ public class AdicionarBeneficiarioTests
     [Fact]
     public void Executar_ComContaIdVazio_DeveLancarExcecao()
     {
-        var excecao = Assert.Throws<RegraNegocioException>(() =>
+        var excecao = Assert.Throws<NaoEncontradoException>(() =>
             _casoDeUso.Executar(Guid.Empty, "Maria Silva", IbanMaria));
 
         Assert.Equal("Conta não encontrada.", excecao.Message);

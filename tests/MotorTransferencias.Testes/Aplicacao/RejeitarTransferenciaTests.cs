@@ -1,5 +1,6 @@
 
 using MotorTransferencias.Aplicacao.CasosDeUso;
+using MotorTransferencias.Aplicacao.Excecoes;
 using MotorTransferencias.Dominio.Entidades;
 using MotorTransferencias.Dominio.Enums;
 using MotorTransferencias.Dominio.Excecoes;
@@ -40,7 +41,7 @@ public class RejeitarTransferenciaTests
 
         var casoDeUso = CriarCasoDeUso(transferencias, notificador);
 
-        var exception = Assert.Throws<RegraNegocioException>(() =>
+        var exception = Assert.Throws<NaoEncontradoException>(() =>
             casoDeUso.Executar(Guid.NewGuid()));
 
         Assert.Equal("Transferência não encontrada.", exception.Message);

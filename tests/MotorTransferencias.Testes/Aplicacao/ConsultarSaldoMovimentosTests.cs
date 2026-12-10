@@ -1,4 +1,5 @@
 using MotorTransferencias.Aplicacao.CasosDeUso;
+using MotorTransferencias.Aplicacao.Excecoes;
 using MotorTransferencias.Dominio.Entidades;
 using MotorTransferencias.Dominio.Enums;
 using MotorTransferencias.Dominio.Excecoes;
@@ -80,7 +81,7 @@ public class ConsultarSaldoMovimentosTests
     [Fact]
     public void Consultar_conta_inexistente_lanca_excecao()
     {
-        var excecao = Assert.Throws<RegraNegocioException>(() =>
+        var excecao = Assert.Throws<NaoEncontradoException>(() =>
             _casoDeUso.Executar(Guid.NewGuid()));
 
         Assert.Equal("Conta não encontrada.", excecao.Message);

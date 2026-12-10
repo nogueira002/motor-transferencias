@@ -1,4 +1,5 @@
 using MotorTransferencias.Aplicacao.CasosDeUso;
+using MotorTransferencias.Aplicacao.Excecoes;
 using MotorTransferencias.Dominio.Entidades;
 using MotorTransferencias.Dominio.Enums;
 using MotorTransferencias.Dominio.Excecoes;
@@ -33,7 +34,7 @@ public class RemoverBeneficiarioTests
     [Fact]
     public void Executar_ComBeneficiarioInexistente_DeveLancarExcecao()
     {
-        var excecao = Assert.Throws<RegraNegocioException>(() =>
+        var excecao = Assert.Throws<NaoEncontradoException>(() =>
             _casoDeUso.Executar(_conta1.Id, Guid.NewGuid()));
 
         Assert.Equal("Beneficiário não encontrado.", excecao.Message);
@@ -46,7 +47,7 @@ public class RemoverBeneficiarioTests
         _beneficiarioRepository.Guardar(beneficiarioDaConta2);
 
         // A conta 1 não pode apagar os favoritos da conta 2.
-        var excecao = Assert.Throws<RegraNegocioException>(() =>
+        var excecao = Assert.Throws<NaoEncontradoException>(() =>
             _casoDeUso.Executar(_conta1.Id, beneficiarioDaConta2.Id));
 
         Assert.Equal("Beneficiário não encontrado.", excecao.Message);

@@ -32,7 +32,7 @@ public class ContasController : ControllerBase
             pedido.Iban,
             pedido.SaldoInicial);
 
-        return Ok(conta);
+        return Ok(RespostaConta.De(conta));
     }
 
     // UC08 – POST /api/contas/{id}/bloquear
@@ -59,7 +59,7 @@ public class ContasController : ControllerBase
     {
         var saldoMovimentos = _consultar.ConsultarSaldoMovimentos(id);
 
-        return Ok(saldoMovimentos);
+        return Ok(RespostaSaldoMovimentos.De(saldoMovimentos));
     }
 
     // UC03 – GET /api/contas/cliente/{clienteId}
@@ -69,6 +69,6 @@ public class ContasController : ControllerBase
     {
         var contas = _consultar.ListarContasDoCliente(clienteId);
 
-        return Ok(contas);
+        return Ok(contas.Select(RespostaConta.De));
     }
 }

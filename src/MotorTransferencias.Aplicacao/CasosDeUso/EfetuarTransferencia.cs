@@ -1,3 +1,4 @@
+using MotorTransferencias.Aplicacao.Excecoes;
 using MotorTransferencias.Aplicacao.Ports.Entrada;
 using MotorTransferencias.Aplicacao.Ports.Saida;
 using MotorTransferencias.Dominio.Entidades;
@@ -31,9 +32,9 @@ public class EfetuarTransferencia : IEfetuarTransferencia
         var contaDestino = _contas.ObterPorId(contaDestinoId);
 
         if (contaOrigem is null)
-            throw new RegraNegocioException("Conta de origem não encontrada.");
+            throw new NaoEncontradoException("Conta de origem não encontrada.");
         if (contaDestino is null)
-            throw new RegraNegocioException("Conta de destino não encontrada.");
+            throw new NaoEncontradoException("Conta de destino não encontrada.");
 
         var agora = _relogio.Agora();
 

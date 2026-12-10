@@ -1,5 +1,6 @@
 
 using System;
+using MotorTransferencias.Aplicacao.Excecoes;
 using MotorTransferencias.Aplicacao.Ports.Saida;
 using MotorTransferencias.Dominio.Excecoes;
 using MotorTransferencias.Dominio.Enums;
@@ -24,7 +25,7 @@ public class AprovarTransferencia
         var transferencia = _transferenciaRepository.ObterPorId(transferenciaId);
 
         if (transferencia is null)
-            throw new RegraNegocioException("Transferência não encontrada.");
+            throw new NaoEncontradoException("Transferência não encontrada.");
 
         if (transferencia.Estado != EstadoTransferencia.Pendente)
             throw new RegraNegocioException("A transferência não está pendente e não pode ser aprovada.");

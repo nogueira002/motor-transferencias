@@ -1,6 +1,7 @@
 
 using System;
 using MotorTransferencias.Aplicacao.CasosDeUso;
+using MotorTransferencias.Aplicacao.Excecoes;
 using MotorTransferencias.Dominio.Entidades;
 using MotorTransferencias.Dominio.Enums;
 using MotorTransferencias.Dominio.Excecoes;
@@ -41,7 +42,7 @@ public class DesbloquearContaTests
     {
         var contaId = Guid.NewGuid();
 
-        var excecao = Assert.Throws<RegraNegocioException>(
+        var excecao = Assert.Throws<NaoEncontradoException>(
             () => _casoDeUso.Executar(contaId));
 
         Assert.Equal("Conta não encontrada.", excecao.Message);
@@ -92,7 +93,7 @@ public class DesbloquearContaTests
     {
         var contaId = Guid.NewGuid();
 
-        Assert.Throws<RegraNegocioException>(
+        Assert.Throws<NaoEncontradoException>(
             () => _casoDeUso.Executar(contaId));
 
         Assert.Empty(_notificador.Notificacoes);

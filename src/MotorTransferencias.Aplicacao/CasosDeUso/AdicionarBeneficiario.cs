@@ -1,3 +1,4 @@
+using MotorTransferencias.Aplicacao.Excecoes;
 using MotorTransferencias.Aplicacao.Ports.Saida;
 using MotorTransferencias.Dominio.Entidades;
 using MotorTransferencias.Dominio.Excecoes;
@@ -23,7 +24,7 @@ public class AdicionarBeneficiario
         var conta = _contaRepository.ObterPorId(contaId);
 
         if (conta is null)
-            throw new RegraNegocioException("Conta não encontrada.");
+            throw new NaoEncontradoException("Conta não encontrada.");
 
         // O domínio valida as regras do beneficiário.
         var beneficiario = new Beneficiario(conta, nome, iban);

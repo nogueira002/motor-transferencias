@@ -1,5 +1,6 @@
 
 using MotorTransferencias.Aplicacao.CasosDeUso;
+using MotorTransferencias.Aplicacao.Excecoes;
 using MotorTransferencias.Dominio.Entidades;
 using MotorTransferencias.Dominio.Enums;
 using MotorTransferencias.Dominio.Excecoes;
@@ -109,7 +110,7 @@ public class EfetuarTransferenciaTests
 
         var casoDeUso = CriarCasoDeUso(contas, transferencias, notificador);
 
-        var exception = Assert.Throws<RegraNegocioException>(() =>
+        var exception = Assert.Throws<NaoEncontradoException>(() =>
             casoDeUso.Executar(contaOrigemId, contaDestino.Id, 100m));
 
         Assert.Equal("Conta de origem não encontrada.", exception.Message);

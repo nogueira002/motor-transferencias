@@ -1,5 +1,5 @@
+using MotorTransferencias.Aplicacao.Excecoes;
 using MotorTransferencias.Aplicacao.Ports.Saida;
-using MotorTransferencias.Dominio.Excecoes;
 
 namespace MotorTransferencias.Aplicacao.CasosDeUso;
 
@@ -19,7 +19,7 @@ public class RemoverBeneficiario
 
         // Também é "não encontrado" se for de OUTRA conta: uma conta não mexe nos favoritos de outra.
         if (beneficiario is null || beneficiario.ContaId != contaId)
-            throw new RegraNegocioException("Beneficiário não encontrado.");
+            throw new NaoEncontradoException("Beneficiário não encontrado.");
 
         _beneficiarioRepository.Remover(beneficiario);
     }

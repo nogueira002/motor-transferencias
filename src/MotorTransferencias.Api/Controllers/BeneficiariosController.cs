@@ -23,7 +23,7 @@ public class BeneficiariosController : ControllerBase
     {
         var beneficiario = _beneficiarios.Adicionar(contaId, pedido.Nome, pedido.Iban);
 
-        return StatusCode(StatusCodes.Status201Created, beneficiario);
+        return StatusCode(StatusCodes.Status201Created, RespostaBeneficiario.De(beneficiario));
     }
 
     // GET /api/contas/{contaId}/beneficiarios  → 200 com a lista
@@ -32,7 +32,7 @@ public class BeneficiariosController : ControllerBase
     {
         var beneficiarios = _beneficiarios.Listar(contaId);
 
-        return Ok(beneficiarios);
+        return Ok(beneficiarios.Select(RespostaBeneficiario.De));
     }
 
     // DELETE /api/contas/{contaId}/beneficiarios/{beneficiarioId}  → 204
