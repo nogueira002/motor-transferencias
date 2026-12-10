@@ -2,6 +2,8 @@
 using Microsoft.AspNetCore.Mvc;
 using MotorTransferencias.Api.Dtos;
 using MotorTransferencias.Aplicacao.Ports.Entrada;
+using MotorTransferencias.Dominio.Enums;
+using MotorTransferencias.Dominio.Excecoes;
 
 namespace MotorTransferencias.Api.Controllers;
 
@@ -30,7 +32,11 @@ public class TransferenciasController : ControllerBase
             pedido.ContaDestinoId,
             pedido.Valor);
 
-        return Ok(transferencia);
+        // Fluxo 1 do relatório: pendente (RN05) → 202 Accepted; concluída → 201 Created.
+        if (transferencia.Estado == EstadoTransferencia.Pendente)
+            return Accepted(transferencia);
+
+        return StatusCode(StatusCodes.Status201Created, transferencia);
     }
 
     // UC04 – GET /api/transferencias/pendentes
@@ -46,9 +52,19 @@ public class TransferenciasController : ControllerBase
     [HttpPost("{id}/aprovar")]
     public IActionResult Aprovar(Guid id)
     {
-        _pendentes.Aprovar(id);
+        // Fluxo 2 do relatório: se já não for possível aprovar (ex.: o saldo ou o estado da conta
+        // mudaram desde o pedido) → 409 Conflict. Aprovada → 200 OK.
+        // É o único endpoint com try/catch: aqui a regra violada é um conflito, não um pedido inválido (400).
+        try
+        {
+            _pendentes.Aprovar(id);
+        }
+        catch (RegraNegocioException excecao)
+        {
+            return Conflict(new { erro = excecao.Message });
+        }
 
-        return NoContent();
+        return Ok();
     }
 
     // UC06 – POST /api/transferencias/{id}/rejeitar

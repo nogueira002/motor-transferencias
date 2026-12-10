@@ -93,9 +93,9 @@ A API disponibiliza os seguintes endpoints, correspondentes aos casos de uso do 
 
 | UC | Método | Rota | Corpo (JSON) | Resposta |
 |---|---|---|---|---|
-| UC01 – Efetuar transferência | `POST` | `/api/transferencias` | `{ "contaOrigemId", "contaDestinoId", "valor" }` | `200` com a transferência (`Concluida` ou `Pendente`) |
+| UC01 – Efetuar transferência | `POST` | `/api/transferencias` | `{ "contaOrigemId", "contaDestinoId", "valor" }` | `201` com a transferência `Concluida`, ou `202` se ficar `Pendente` (RN05) |
 | UC04 – Consultar pendentes | `GET` | `/api/transferencias/pendentes` | — | `200` com a lista (pode vir vazia) |
-| UC05 – Aprovar transferência | `POST` | `/api/transferencias/{id}/aprovar` | — | `204` sem conteúdo |
+| UC05 – Aprovar transferência | `POST` | `/api/transferencias/{id}/aprovar` | — | `200`, ou `409` se já não for possível aprovar |
 | UC06 – Rejeitar transferência | `POST` | `/api/transferencias/{id}/rejeitar` | — | `204` sem conteúdo |
 
 **Contas** – `ContasController` (A2, ports P3 e P4)
@@ -108,7 +108,7 @@ A API disponibiliza os seguintes endpoints, correspondentes aos casos de uso do 
 | UC02 – Consultar saldo e movimentos | `GET` | `/api/contas/{id}/saldo` | — | `200` com saldo e movimentos |
 | UC03 – Listar contas do cliente | `GET` | `/api/contas/cliente/{clienteId}` | — | `200` com a lista de contas |
 
-**Erros:** quando uma regra de negócio é violada (saldo insuficiente, limite diário, conta bloqueada, conta inexistente…), a API responde `400 Bad Request` com a mensagem:
+**Erros:** quando uma regra de negócio é violada (saldo insuficiente, limite diário, conta bloqueada, conta inexistente…), a API responde `400 Bad Request` (ou `409 Conflict` na aprovação de uma pendente) com a mensagem:
 
 ```json
 { "erro": "Limite diário de transferências excedido." }
