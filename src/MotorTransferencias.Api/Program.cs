@@ -31,6 +31,7 @@ if (usarMemoria)
     // Em memória: Singleton, senão cada pedido HTTP recebia uma lista nova e vazia.
     builder.Services.AddSingleton<IContaRepository, ContaRepositoryMemoria>();                 // P5 → A4
     builder.Services.AddSingleton<ITransferenciaRepository, TransferenciaRepositoryMemoria>(); // P6 → memória
+    builder.Services.AddSingleton<IBeneficiarioRepository, BeneficiarioRepositoryMemoria>();   // P9 → memória (extra)
 }
 else
 {
@@ -40,6 +41,7 @@ else
 
     builder.Services.AddScoped<IContaRepository, ContaRepositoryPostgres>();                 // P5 → A3
     builder.Services.AddScoped<ITransferenciaRepository, TransferenciaRepositoryPostgres>(); // P6 → A5
+    builder.Services.AddScoped<IBeneficiarioRepository, BeneficiarioRepositoryPostgres>();   // P9 → PostgreSQL (extra)
 }
 
 // Restantes ports de SAÍDA → adapters
@@ -65,12 +67,16 @@ builder.Services.AddScoped<BloquearConta>();
 builder.Services.AddScoped<DesbloquearConta>();
 builder.Services.AddScoped<ConsultarSaldoMovimentos>();
 builder.Services.AddScoped<ListarContasDoCliente>();
+builder.Services.AddScoped<AdicionarBeneficiario>();   // extra
+builder.Services.AddScoped<ListarBeneficiarios>();     // extra
+builder.Services.AddScoped<RemoverBeneficiario>();     // extra
 
 // Ports de ENTRADA → quem os implementa (os controllers só conhecem estas interfaces)
 builder.Services.AddScoped<IEfetuarTransferencia, EfetuarTransferencia>(); // P1
 builder.Services.AddScoped<IGerirPendentes, GerirPendentes>();             // P2
 builder.Services.AddScoped<IGerirContas, GerirContas>();                   // P3
 builder.Services.AddScoped<IConsultarContas, ConsultarContas>();           // P4
+builder.Services.AddScoped<IGerirBeneficiarios, GerirBeneficiarios>();   // P10 (extra)
 
 var app = builder.Build();
 // Tratador de erros unico, com regras de negócio

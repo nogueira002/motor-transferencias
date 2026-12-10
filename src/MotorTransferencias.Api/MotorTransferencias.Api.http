@@ -171,3 +171,50 @@ Content-Type: application/json
   "iban": "PT50000201231234567890155",
   "saldoInicial": 100
 }
+
+### ------------------------------------------------------------------
+### EXTRA – Beneficiários favoritos (não faz parte do relatório)
+### Usa a conta da Ana criada no pedido 1.
+
+### 21. Adicionar a Mãe aos favoritos da Ana  → 201
+# @name beneficiarioMae
+POST {{host}}/api/contas/{{contaAna}}/beneficiarios
+Content-Type: application/json
+
+{
+  "nome": "Mãe",
+  "iban": "PT23000201231234567890155"
+}
+
+### 22. Adicionar o Senhorio (IBAN com espaços e minúsculas: é normalizado)  → 201
+POST {{host}}/api/contas/{{contaAna}}/beneficiarios
+Content-Type: application/json
+
+{
+  "nome": "Senhorio",
+  "iban": "pt93 0002 0123 1234 5678 9015 6"
+}
+
+### 23. Listar os favoritos da Ana (ordenados por nome)  → 200
+GET {{host}}/api/contas/{{contaAna}}/beneficiarios
+
+### 24. O mesmo IBAN outra vez  → 400
+POST {{host}}/api/contas/{{contaAna}}/beneficiarios
+Content-Type: application/json
+
+{
+  "nome": "Mamã",
+  "iban": "PT23000201231234567890155"
+}
+
+### 25. A própria conta como favorito  → 400
+POST {{host}}/api/contas/{{contaAna}}/beneficiarios
+Content-Type: application/json
+
+{
+  "nome": "Eu",
+  "iban": "PT63003500001234567890123"
+}
+
+### 26. Remover a Mãe  → 204
+DELETE {{host}}/api/contas/{{contaAna}}/beneficiarios/{{beneficiarioMae.response.body.$.id}}

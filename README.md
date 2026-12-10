@@ -55,7 +55,7 @@ Para executar todos os testes, basta correr:
 dotnet test
 ```
 
-Atualmente, existem **87 testes**, que podem ser executados sem necessidade de ter a base de dados ligada, uma vez que utilizam fakes para isolar a lógica testada.
+Atualmente, existem **111 testes**, que podem ser executados sem necessidade de ter a base de dados ligada, uma vez que utilizam fakes para isolar a lógica testada.
 
 Também está disponível um ficheiro `.http` de demonstração, que permite experimentar os endpoints da API diretamente através de uma ferramenta compatível, como o REST Client do VS Code.
 
@@ -107,6 +107,16 @@ A API disponibiliza os seguintes endpoints, correspondentes aos casos de uso do 
 | UC08 – Desbloquear conta | `POST` | `/api/contas/{id}/desbloquear` | — | `204` sem conteúdo |
 | UC02 – Consultar saldo e movimentos | `GET` | `/api/contas/{id}/saldo` | — | `200` com saldo e movimentos |
 | UC03 – Listar contas do cliente | `GET` | `/api/contas/cliente/{clienteId}` | — | `200` com a lista de contas |
+
+**Beneficiários favoritos (extra)** – `BeneficiariosController` (port P10). Funcionalidade adicional, fora do âmbito do relatório.
+
+| Ação | Método | Rota | Corpo (JSON) | Resposta |
+|---|---|---|---|---|
+| Adicionar | `POST` | `/api/contas/{contaId}/beneficiarios` | `{ "nome", "iban" }` | `201` com o beneficiário |
+| Listar | `GET` | `/api/contas/{contaId}/beneficiarios` | — | `200` com a lista (ordenada por nome) |
+| Remover | `DELETE` | `/api/contas/{contaId}/beneficiarios/{beneficiarioId}` | — | `204` sem conteúdo |
+
+Regras: nome obrigatório (até 100 caracteres), IBAN válido, não pode ser a própria conta e o mesmo IBAN não se repete na mesma conta.
 
 **Erros:** quando uma regra de negócio é violada (saldo insuficiente, limite diário, conta bloqueada, conta inexistente…), a API responde `400 Bad Request` (ou `409 Conflict` na aprovação de uma pendente) com a mensagem:
 

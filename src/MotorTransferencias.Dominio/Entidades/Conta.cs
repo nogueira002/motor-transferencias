@@ -1,6 +1,7 @@
 using System;
 using MotorTransferencias.Dominio.Enums;
 using MotorTransferencias.Dominio.Excecoes;
+using MotorTransferencias.Dominio.Validacoes;
 
 namespace MotorTransferencias.Dominio.Entidades;
 
@@ -25,7 +26,7 @@ public class Conta
 
     public Conta(string iban, decimal saldo, EstadoConta estado)
     {
-        if (!IbanValido(iban))
+        if (!ValidadorIban.EValido(iban))
             throw new RegraNegocioException("O IBAN é inválido.");
 
         if (saldo < 0)
@@ -36,39 +37,6 @@ public class Conta
         Saldo = saldo;
         Estado = estado;
         DataCriacao = DateTime.UtcNow;
-    }
-
-    private static bool IbanValido(string iban)
-    {
-        if (string.IsNullOrWhiteSpace(iban))
-            return false;
-
-        iban = iban.Replace(" ", "").ToUpperInvariant();
-
-        if (iban.Length != 25 || !iban.StartsWith("PT"))
-            return false;
-
-        if (!iban.Substring(2).All(char.IsDigit))
-            return false;
-
-        string reorganizado = iban.Substring(4) + iban.Substring(0, 4);
-
-        string convertido = string.Concat(
-            reorganizado.Select(c => {
-                if (char.IsLetter(c)){
-                    return (c - 'A' + 10).ToString();
-                }
-                else{
-                    return c.ToString();
-                }
-            }));
-
-        int resto = 0;
-
-        foreach (char digito in convertido)
-            resto = (resto * 10 + (digito - '0')) % 97;
-
-        return resto == 1;
     }
 
     public void AdicionarTitular(Cliente cliente, TipoTitular tipo)

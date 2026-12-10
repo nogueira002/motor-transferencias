@@ -1,68 +1,53 @@
-using System;
 using MotorTransferencias.Dominio.Excecoes;
+using MotorTransferencias.Dominio.Validacoes;
 
 namespace MotorTransferencias.Dominio.Entidades;
 
+// Beneficiário favorito de uma conta: um IBAN guardado com um nome ("Mãe", "Senhorio"…),
+// para o cliente não ter de o escrever sempre que transfere.
 public class Beneficiario
 {
+    public const int TamanhoMaximoNome = 100;
 
-    public Guid Id { get; private set;}
-    public Guid ContaId { get; private set;}
-    public string Nome { get; private set;}
+    public Guid Id { get; private set; }
+    public Guid ContaId { get; private set; }
+    public string Nome { get; private set; }
     public string Iban { get; private set; }
+    public DateTime DataCriacao { get; private set; }
 
-    private Beneficiario() {}
-
-    public Beneficiario(Guid contaId, string nome, string iban)
+    // Só para o EF Core.
+    private Beneficiario()
     {
+        Nome = string.Empty;
+        Iban = string.Empty;
+    }
+
+    // Recebe a Conta inteira (e não só o Id) porque precisa do IBAN dela para validar a última regra.
+    public Beneficiario(Conta conta, string nome, string iban)
+    {
+        if (conta is null)
+            throw new RegraNegocioException("A conta é obrigatória.");
+
         if (string.IsNullOrWhiteSpace(nome))
-            throw new RegraNegocioException("O nome do benificiario é obrigatório.");
+            throw new RegraNegocioException("O nome do beneficiário é obrigatório.");
 
-        if (!IbanValido(iban))
-            throw new RegraNegocioException("O IBAN é inválido.");
+        nome = nome.Trim();
 
-        if (contaId == Guid.Empty)
-            throw new RegraNegocioException("O numero da conta é inválido.");
+        if (nome.Length > TamanhoMaximoNome)
+            throw new RegraNegocioException($"O nome do beneficiário não pode ter mais de {TamanhoMaximoNome} caracteres.");
+
+        if (!ValidadorIban.EValido(iban))
+            throw new RegraNegocioException("O IBAN do beneficiário é inválido.");
+
+        iban = ValidadorIban.Normalizar(iban);
+
+        if (iban == ValidadorIban.Normalizar(conta.Iban))
+            throw new RegraNegocioException("Não pode adicionar a própria conta como beneficiário.");
 
         Id = Guid.NewGuid();
-        ContaId = contaId;
+        ContaId = conta.Id;
         Nome = nome;
         Iban = iban;
-        
-        
+        DataCriacao = DateTime.UtcNow;
     }
-
-    private static bool IbanValido(string iban)
-    {
-        if (string.IsNullOrWhiteSpace(iban))
-            return false;
-
-        iban = iban.Replace(" ", "").ToUpperInvariant();
-
-        if (iban.Length != 25 || !iban.StartsWith("PT"))
-            return false;
-
-        if (!iban.Substring(2).All(char.IsDigit))
-            return false;
-
-        string reorganizado = iban.Substring(4) + iban.Substring(0, 4);
-
-        string convertido = string.Concat(
-            reorganizado.Select(c => {
-                if (char.IsLetter(c)){
-                    return (c - 'A' + 10).ToString();
-                }
-                else{
-                    return c.ToString();
-                }
-            }));
-
-        int resto = 0;
-
-        foreach (char digito in convertido)
-            resto = (resto * 10 + (digito - '0')) % 97;
-
-        return resto == 1;
-    }
-
 }

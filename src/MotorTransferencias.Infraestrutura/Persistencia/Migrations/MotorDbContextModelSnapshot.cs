@@ -22,6 +22,35 @@ namespace MotorTransferencias.Infraestrutura.Persistencia.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("MotorTransferencias.Dominio.Entidades.Beneficiario", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ContaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("DataCriacao")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Iban")
+                        .IsRequired()
+                        .HasMaxLength(34)
+                        .HasColumnType("character varying(34)");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContaId", "Iban")
+                        .IsUnique();
+
+                    b.ToTable("beneficiarios", (string)null);
+                });
+
             modelBuilder.Entity("MotorTransferencias.Dominio.Entidades.Cliente", b =>
                 {
                     b.Property<Guid>("Id")
@@ -134,6 +163,15 @@ namespace MotorTransferencias.Infraestrutura.Persistencia.Migrations
                     b.HasIndex("ContaOrigemId", "DataTransferencia");
 
                     b.ToTable("transferencias", (string)null);
+                });
+
+            modelBuilder.Entity("MotorTransferencias.Dominio.Entidades.Beneficiario", b =>
+                {
+                    b.HasOne("MotorTransferencias.Dominio.Entidades.Conta", null)
+                        .WithMany()
+                        .HasForeignKey("ContaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("MotorTransferencias.Dominio.Entidades.Titular", b =>
