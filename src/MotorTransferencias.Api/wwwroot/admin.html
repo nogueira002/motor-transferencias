@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Consola Backoffice – Motor de Transferências</title>
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+  <header>
+    <h1>Consola Backoffice</h1>
+    <a href="index.html">Início</a>
+  </header>
+
+  <main>
+    <!-- UC04, UC05, UC06 -->
+    <section>
+      <div class="acoes" style="justify-content: space-between; align-items: center;">
+        <h2 style="margin: 0;">Transferências pendentes de aprovação</h2>
+        <button class="secundario pequeno" id="atualizarPendentes">Atualizar</button>
+      </div>
+      <p class="suave">Transferências acima de 1 000 € ficam pendentes até serem aprovadas ou rejeitadas aqui (RN05).</p>
+      <div id="pendentes"></div>
+    </section>
+
+    <div class="grelha">
+      <!-- UC07 -->
+      <section>
+        <h2>Abrir conta</h2>
+        <form id="formAbrir">
+          <label for="nome">Nome do titular</label><input id="nome" required>
+          <label for="nif">NIF</label><input id="nif" required maxlength="9" placeholder="123456789">
+          <label for="email">Email</label><input id="email" type="email" required>
+          <label for="cc">Cartão de Cidadão</label><input id="cc" required>
+          <label for="iban">IBAN</label><input id="iban" required placeholder="PT50…">
+          <label for="saldoInicial">Saldo inicial (€)</label><input id="saldoInicial" type="number" min="0" step="0.01" value="0" required>
+          <button type="submit">Abrir conta</button>
+        </form>
+      </section>
+
+      <!-- UC02 + UC08 -->
+      <section>
+        <h2>Consultar conta</h2>
+        <form id="formConsultar">
+          <label for="contaId">ID da conta</label>
+          <input id="contaId" class="mono" required placeholder="00000000-0000-0000-0000-000000000000">
+          <button type="submit">Consultar</button>
+        </form>
+        <div id="detalheConta"></div>
+      </section>
+    </div>
+
+    <!-- Extra: todas as contas (GET /api/contas) -->
+    <section>
+      <div class="acoes" style="justify-content: space-between; align-items: center;">
+        <h2 style="margin: 0;">Contas</h2>
+        <button class="secundario pequeno" id="atualizarContas">Atualizar</button>
+      </div>
+      <div id="todasContas"></div>
+    </section>
+  </main>
+
+  <div id="mensagem"></div>
+  <script src="js/api.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

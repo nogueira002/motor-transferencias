@@ -48,6 +48,9 @@ Content-Type: application/json
 ### 3. UC03 – Listar as contas da Ana  → 200
 GET {{host}}/api/contas/cliente/{{clienteAna}}
 
+### Extra – Listar todas as contas (Consola Backoffice)
+GET {{host}}/api/contas
+
 ### ------------------------------------------------------------------
 ### 4. UC01 – Transferir 200 € (até 1 000 € conclui logo)  → 201 Created
 POST {{host}}/api/transferencias

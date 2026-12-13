@@ -10,4 +10,5 @@ public interface IConsultarContas
 {
     SaldoMovimentos ConsultarSaldoMovimentos(Guid contaId);   // UC02
     IReadOnlyList<Conta> ListarContasDoCliente(Guid clienteId); // UC03
+    IReadOnlyList<Conta> ListarTodasAsContas();                 // extra (Consola Backoffice)
 }

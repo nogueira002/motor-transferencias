@@ -64,6 +64,15 @@ public class ContasController : ControllerBase
 
     // UC03 – GET /api/contas/cliente/{clienteId}
     // O nome do parâmetro tem de ser igual ao da rota ({clienteId}), senão chega vazio.
+    // Extra – GET /api/contas → 200 com todas as contas (usado pela Consola Backoffice)
+    [HttpGet]
+    public IActionResult ListarTodas()
+    {
+        var contas = _consultar.ListarTodasAsContas();
+
+        return Ok(contas.Select(RespostaConta.De));
+    }
+
     [HttpGet("cliente/{clienteId}")]
     public IActionResult ListarContasDoCliente(Guid clienteId)
     {

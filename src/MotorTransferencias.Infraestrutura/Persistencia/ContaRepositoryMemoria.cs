@@ -29,4 +29,23 @@ public class ContaRepositoryMemoria : IContaRepository
             .Where(c => c.Titulares.Any(t => t.Cliente.Id == clienteId))
             .ToList();
     }
+
+    public IReadOnlyList<Conta> ListarTodas()
+    {
+        return _contas.Values.OrderBy(c => c.DataCriacao).ToList();
+    }
+
+    public bool ExisteIban(string iban)
+    {
+        return _contas.Values.Any(c => c.Iban == iban);
+    }
+
+    public Cliente? ObterClientePorNif(string nif)
+    {
+        // Os clientes só existem como titulares das contas: procura-se nelas.
+        return _contas.Values
+            .SelectMany(c => c.Titulares)
+            .Select(t => t.Cliente)
+            .FirstOrDefault(c => c.Nif == nif);
+    }
 }

@@ -14,4 +14,11 @@ public interface IContaRepository
 
     // Devolve as contas onde o cliente é titular (principal ou secundário).
     IReadOnlyList<Conta> ListarPorCliente(Guid clienteId);
+
+    // Todas as contas, das mais antigas para as mais recentes (usado pela Consola Backoffice).
+    IReadOnlyList<Conta> ListarTodas();
+
+    // Usados ao abrir conta (UC07): o IBAN não se repete e um NIF corresponde a um só cliente.
+    bool ExisteIban(string iban);
+    Cliente? ObterClientePorNif(string nif);
 }

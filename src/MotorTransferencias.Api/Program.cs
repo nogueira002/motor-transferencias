@@ -68,6 +68,7 @@ builder.Services.AddScoped<BloquearConta>();
 builder.Services.AddScoped<DesbloquearConta>();
 builder.Services.AddScoped<ConsultarSaldoMovimentos>();
 builder.Services.AddScoped<ListarContasDoCliente>();
+builder.Services.AddScoped<ListarContas>();          // extra (Consola Backoffice)
 builder.Services.AddScoped<AdicionarBeneficiario>();   // extra
 builder.Services.AddScoped<ListarBeneficiarios>();     // extra
 builder.Services.AddScoped<RemoverBeneficiario>();     // extra
@@ -113,6 +114,11 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// Portal Cliente e Consola Backoffice (atores primários do relatório): páginas HTML/JS simples em wwwroot/.
+// São clientes da API como outro qualquer — só falam com os adapters A1/A2 por HTTP.
+app.UseDefaultFiles();   // "/" abre o index.html
+app.UseStaticFiles();
 app.UseAuthorization();
 app.MapControllers();
 

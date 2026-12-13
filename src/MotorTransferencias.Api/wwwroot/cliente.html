@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Portal Cliente – Motor de Transferências</title>
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+  <header>
+    <h1>Portal Cliente <span id="nomeCliente" style="font-weight: 400;"></span></h1>
+    <div class="acoes">
+      <button class="ligacao" id="sair" hidden>Sair</button>
+      <a href="index.html">Início</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- Entrada: o projeto não tem autenticação, por isso o cliente indica o seu ID. -->
+    <section id="entrar">
+      <h2>Entrar</h2>
+      <p class="suave">O motor ainda não tem autenticação: para a demonstração, o cliente entra com o seu ID de cliente (ou escolhe-o na lista abaixo).</p>
+      <form id="formEntrar">
+        <label for="escolherCliente">Escolher cliente</label>
+        <select id="escolherCliente"><option value="">— escolher —</option></select>
+        <label for="clienteId">ou ID do cliente</label>
+        <input id="clienteId" class="mono" placeholder="00000000-0000-0000-0000-000000000000">
+        <button type="submit">Entrar</button>
+      </form>
+    </section>
+
+    <div id="area" hidden>
+      <div class="grelha">
+        <!-- UC03 -->
+        <section>
+          <h2>As minhas contas</h2>
+          <div class="contas" id="contas"></div>
+        </section>
+
+        <!-- UC01 -->
+        <section>
+          <h2>Nova transferência</h2>
+          <form id="formTransferir">
+            <label>De</label>
+            <div id="origem" class="mono">—</div>
+            <label for="destino">Para (ID da conta de destino)</label>
+            <input id="destino" class="mono" list="destinosConhecidos" required>
+            <datalist id="destinosConhecidos"></datalist>
+            <label for="valor">Valor (€)</label>
+            <input id="valor" type="number" min="0.01" step="0.01" required>
+            <button type="submit">Transferir</button>
+            <p class="suave">Acima de 1 000 € a transferência fica pendente de aprovação do banco. Limite diário: 5 000 €.</p>
+          </form>
+        </section>
+      </div>
+
+      <!-- UC02 -->
+      <section style="margin-top: 20px;">
+        <h2>Saldo e movimentos <span class="suave mono" id="ibanSelecionado"></span></h2>
+        <div class="saldo-grande" id="saldo">—</div>
+        <div id="movimentos"></div>
+      </section>
+
+      <!-- Extra: beneficiários favoritos (port P10) -->
+      <section style="margin-top: 20px;">
+        <h2>Beneficiários favoritos</h2>
+        <div class="grelha">
+          <div id="beneficiarios"></div>
+          <form id="formBeneficiario">
+            <label for="nomeBenef">Nome</label>
+            <input id="nomeBenef" required maxlength="100" placeholder="Ex.: Senhorio">
+            <label for="ibanBenef">IBAN</label>
+            <input id="ibanBenef" required placeholder="PT50…">
+            <button type="submit">Adicionar favorito</button>
+          </form>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="mensagem"></div>
+  <script src="js/api.js"></script>
+  <script src="js/cliente.js"></script>
+</body>
+</html>

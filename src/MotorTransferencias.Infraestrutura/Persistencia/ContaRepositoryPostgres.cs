@@ -43,4 +43,26 @@ public class ContaRepositoryPostgres : IContaRepository
             .Where(c => c.Titulares.Any(t => t.Cliente.Id == clienteId))
             .ToList();
     }
+
+    public IReadOnlyList<Conta> ListarTodas()
+    {
+        // SELECT ... FROM contas JOIN titulares JOIN clientes ORDER BY data_criacao
+        return _db.Contas
+            .Include(c => c.Titulares)
+                .ThenInclude(t => t.Cliente)
+            .OrderBy(c => c.DataCriacao)
+            .ToList();
+    }
+
+    public bool ExisteIban(string iban)
+    {
+        // SELECT EXISTS (SELECT 1 FROM contas WHERE iban = @iban)
+        return _db.Contas.Any(c => c.Iban == iban);
+    }
+
+    public Cliente? ObterClientePorNif(string nif)
+    {
+        // SELECT ... FROM clientes WHERE nif = @nif
+        return _db.Clientes.FirstOrDefault(c => c.Nif == nif);
+    }
 }
