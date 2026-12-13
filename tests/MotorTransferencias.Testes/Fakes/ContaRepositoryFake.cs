@@ -27,4 +27,19 @@ public class ContaRepositoryFake : IContaRepository
     {
         return _contas.Where(c => c.Titulares.Any(t => t.Cliente.Id == clienteId)).ToList();
     }
+
+    public IReadOnlyList<Conta> ListarTodas()
+    {
+        return _contas.OrderBy(c => c.DataCriacao).ToList();
+    }
+
+    public bool ExisteIban(string iban)
+    {
+        return _contas.Any(c => c.Iban == iban);
+    }
+
+    public Cliente? ObterClientePorNif(string nif)
+    {
+        return _contas.SelectMany(c => c.Titulares).Select(t => t.Cliente).FirstOrDefault(c => c.Nif == nif);
+    }
 }

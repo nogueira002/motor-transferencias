@@ -14,6 +14,7 @@ public class MotorDbContext : DbContext
     public DbSet<Conta> Contas => Set<Conta>();
     public DbSet<Transferencia> Transferencias => Set<Transferencia>();
     public DbSet<Cliente> Clientes => Set<Cliente>();
+    public DbSet<Beneficiario> Beneficiarios => Set<Beneficiario>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -81,6 +82,38 @@ public class MotorDbContext : DbContext
             transferencia.HasIndex(t => new { t.ContaOrigemId, t.DataTransferencia });
             transferencia.HasIndex(t => t.ContaDestinoId);
             transferencia.HasIndex(t => t.Estado);
+        });
+
+        // ---------- Tabela "beneficiarios" (favoritos de cada conta) ----------
+        modelBuilder.Entity<Beneficiario>(beneficiario =>
+        {
+            beneficiario.ToTable("beneficiarios");
+
+            beneficiario.HasKey(b => b.Id);
+
+            beneficiario.Property(b => b.Id)
+                .ValueGeneratedNever();
+
+            beneficiario.Property(b => b.ContaId)
+                .IsRequired();
+
+            beneficiario.Property(b => b.Nome)
+                .HasMaxLength(Beneficiario.TamanhoMaximoNome)   // o mesmo limite que o domínio valida
+                .IsRequired();
+
+            beneficiario.Property(b => b.Iban)
+                .HasMaxLength(34)
+                .IsRequired();
+
+            // Relação Beneficiario -> Conta
+            beneficiario.HasOne<Conta>()
+                .WithMany()
+                .HasForeignKey(b => b.ContaId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // O mesmo IBAN não se repete nos favoritos da mesma conta (proteção extra, além do caso de uso).
+            // Também acelera a pesquisa por conta, porque o índice começa pelo ContaId.
+            beneficiario.HasIndex(b => new { b.ContaId, b.Iban }).IsUnique();
         });
     }
 }

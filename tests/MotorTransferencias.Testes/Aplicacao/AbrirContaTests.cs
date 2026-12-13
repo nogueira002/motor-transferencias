@@ -140,4 +140,37 @@ public class AbrirContaTests
         Assert.Equal("João Silva", titular.Cliente.Nome);
         Assert.Equal("123456789", titular.Cliente.Nif);
     }
+
+    [Fact]
+    public void Executar_ComIbanJaUsado_DeveLancarExcecao()
+    {
+        _casoDeUso.Executar("Ana", "123456789", "ana@x.pt", "1", "PT50000201231234567890154", 10m);
+
+        var excecao = Assert.Throws<RegraNegocioException>(() =>
+            _casoDeUso.Executar("Rui", "245678905", "rui@x.pt", "2", "PT50000201231234567890154", 10m));
+
+        Assert.Equal("Já existe uma conta com este IBAN.", excecao.Message);
+    }
+
+    [Fact]
+    public void Executar_ComNifJaConhecido_DeveAbrirContaParaOMesmoCliente()
+    {
+        var primeira = _casoDeUso.Executar("Ana", "123456789", "ana@x.pt", "1", "PT50000201231234567890154", 10m);
+        var segunda = _casoDeUso.Executar("Ana", "123456789", "ana@x.pt", "1", "PT23000201231234567890155", 20m);
+
+        var clienteId = primeira.Titulares.First().Cliente.Id;
+        Assert.Equal(clienteId, segunda.Titulares.First().Cliente.Id);
+        Assert.Equal(2, _contaRepository.ListarPorCliente(clienteId).Count);
+    }
+
+    [Fact]
+    public void ListarContas_DevolveTodasAsContasAbertas()
+    {
+        _casoDeUso.Executar("Ana", "123456789", "ana@x.pt", "1", "PT50000201231234567890154", 10m);
+        _casoDeUso.Executar("Rui", "245678905", "rui@x.pt", "2", "PT23000201231234567890155", 20m);
+
+        var contas = new ListarContas(_contaRepository).Executar();
+
+        Assert.Equal(2, contas.Count);
+    }
 }
