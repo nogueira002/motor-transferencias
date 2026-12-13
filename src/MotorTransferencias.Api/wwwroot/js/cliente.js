@@ -137,7 +137,7 @@ document.getElementById("formTransferir").addEventListener("submit", (e) => {
   });
 });
 
-// ---------- Extra: beneficiários favoritos ----------
+// ---------- Beneficiários favoritos ----------
 async function carregarBeneficiarios() {
   const { dados } = await api("GET", `/contas/${contaSelecionada}/beneficiarios`);
   const caixa = document.getElementById("beneficiarios");

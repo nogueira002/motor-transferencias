@@ -2,7 +2,7 @@ using MotorTransferencias.Dominio.Entidades;
 
 namespace MotorTransferencias.Aplicacao.Ports.Entrada;
 
-// P10 – Gerir beneficiários favoritos (port de entrada). Extra: não faz parte do relatório.
+// P10 – Gerir beneficiários favoritos (port de entrada).
 public interface IGerirBeneficiarios
 {
     Beneficiario Adicionar(Guid contaId, string nome, string iban);   // devolve o que criou

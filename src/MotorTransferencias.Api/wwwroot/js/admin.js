@@ -9,7 +9,7 @@ function nomeDaConta(id) {
   return c ? `${escapar(titular(c))}<br><span class="suave">${escapar(c.iban)}</span>` : escapar(id);
 }
 
-// ---------- Extra: todas as contas ----------
+// ---------- Todas as contas ----------
 async function carregarContas() {
   ({ dados: contas } = await api("GET", "/contas"));
   const caixa = document.getElementById("todasContas");

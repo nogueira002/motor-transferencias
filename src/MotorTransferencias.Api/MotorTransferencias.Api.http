@@ -48,7 +48,7 @@ Content-Type: application/json
 ### 3. UC03 – Listar as contas da Ana  → 200
 GET {{host}}/api/contas/cliente/{{clienteAna}}
 
-### Extra – Listar todas as contas (Consola Backoffice)
+### Listar todas as contas (Consola Backoffice)
 GET {{host}}/api/contas
 
 ### ------------------------------------------------------------------
@@ -176,7 +176,7 @@ Content-Type: application/json
 }
 
 ### ------------------------------------------------------------------
-### EXTRA – Beneficiários favoritos (não faz parte do relatório)
+### Beneficiários favoritos
 ### Usa a conta da Ana criada no pedido 1.
 
 ### 21. Adicionar a Mãe aos favoritos da Ana  → 201

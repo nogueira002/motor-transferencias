@@ -2,7 +2,7 @@ using MotorTransferencias.Dominio.Entidades;
 
 namespace MotorTransferencias.Aplicacao.Ports.Saida;
 
-// P9 – Repositório de beneficiários (port de saída). Extra: não faz parte do relatório.
+// P9 – Repositório de beneficiários (port de saída).
 public interface IBeneficiarioRepository
 {
     // Devolve o beneficiário, ou null se não existir.

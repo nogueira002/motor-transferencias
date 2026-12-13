@@ -1,207 +1,302 @@
 # Motor de Transferências
 
-O **Motor de Transferências** é uma API responsável por gerir e executar operações de transferência entre contas bancárias, aplicando as regras de negócio definidas no projeto.
+[![Build and Test](https://github.com/nogueira002/motor-transferencias/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/nogueira002/motor-transferencias/actions/workflows/ci.yml)
+![Issues](https://img.shields.io/github/issues/nogueira002/motor-transferencias?style=flat-square&label=Issues)
+![Pull Requests](https://img.shields.io/github/issues-pr/nogueira002/motor-transferencias?style=flat-square)
+![Coverage](https://img.shields.io/badge/coverage-85%25-yellowgreen?style=flat-square)
 
-O projeto foi desenvolvido em **.NET 10**, seguindo os princípios da **Arquitetura Hexagonal**, permitindo separar a lógica de negócio das tecnologias utilizadas e facilitando a manutenção e a substituição de componentes.
+API REST para gerir contas bancárias e executar transferências entre elas, com regras de negócio como limite diário, aprovação de montantes elevados e bloqueio de contas.
 
-## Requisitos
+Construída em **.NET 10** com **Arquitetura Hexagonal**, onde as regras de negócio vivem num núcleo que não conhece a base de dados, o HTTP nem o serviço de notificações. Por isso é possível trocar a persistência entre PostgreSQL e memória, ou o canal de notificação entre a consola e email, mudando assim apenas a configuração.
 
-Antes de começar, é necessário ter instalado:
+## Funcionalidades
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
-- [Docker](https://www.docker.com/)
+- **Contas:** abrir conta, bloquear/desbloquear, consultar saldo e movimentos, listar contas de um cliente.
+- **Transferências:** transferências imediatas; acima de 1 000 € ficam pendentes até serem aprovadas ou rejeitadas pelo backoffice.
+- **Beneficiários favoritos:** guardar, listar e remover IBANs frequentes de cada conta.
+- **Interface web:** um Portal Cliente e uma Consola Backoffice em HTML/JavaScript, servidos pela própria API.
 
-## Como executar o projeto
+**Stack:** C# · .NET 10 · ASP.NET Core · Entity Framework Core · PostgreSQL · xUnit · Docker · GitHub Actions
 
-Segue os passos abaixo pela ordem indicada:
+## Arquitetura
 
-**1. Iniciar a base de dados**
+O projeto está dividido em quatro camadas. As dependências apontam sempre para dentro: a Apresentação e a Infraestrutura dependem da Aplicação, e a Aplicação depende do Domínio, nunca o contrário.
+
+```mermaid
+flowchart TB
+    subgraph WEB["Clientes da API"]
+        direction LR
+        PC["Portal Cliente<br/>cliente.html"]
+        CB["Consola Backoffice<br/>admin.html"]
+    end
+
+    subgraph API["Apresentação · Api (adapters de entrada)"]
+        direction LR
+        A1["A1 · TransferenciasController"]
+        A2["A2 · ContasController"]
+        A9["A9 · BeneficiariosController"]
+    end
+
+    subgraph APP["Aplicação · Aplicacao"]
+        direction LR
+        PE["<b>Ports de entrada</b><br/>P1 IEfetuarTransferencia<br/>P2 IGerirPendentes<br/>P3 IGerirContas<br/>P4 IConsultarContas<br/>P10 IGerirBeneficiarios"]
+        UC["<b>Casos de uso</b><br/>EfetuarTransferencia<br/>AprovarTransferencia<br/>RejeitarTransferencia<br/>AbrirConta · BloquearConta<br/>ConsultarSaldoMovimentos …"]
+        PS["<b>Ports de saída</b><br/>P5 IContaRepository<br/>P6 ITransferenciaRepository<br/>P7 INotificador<br/>P8 IRelogio<br/>P9 IBeneficiarioRepository"]
+        PE --> UC --> PS
+    end
+
+    subgraph DOM["Domínio · Dominio"]
+        D["Conta · Transferencia · Cliente · Beneficiario<br/>Políticas RN05 / RN06 (Strategy)"]
+    end
+
+    subgraph INF["Infraestrutura · Infraestrutura (adapters de saída)"]
+        direction LR
+        PG["A3 · ContaRepositoryPostgres<br/>A5 · TransferenciaRepositoryPostgres<br/>BeneficiarioRepositoryPostgres"]
+        MEM["A4 · ContaRepositoryMemoria<br/>TransferenciaRepositoryMemoria<br/>BeneficiarioRepositoryMemoria"]
+        NOT["A6 · NotificadorEmail<br/>A7 · NotificadorConsola"]
+        REL["A8 · RelogioSistema"]
+    end
+
+    DB[("PostgreSQL")]
+
+    WEB -- HTTP --> API
+    API -- chama os ports de entrada --> APP
+    APP -- usa --> DOM
+    INF -. implementa os ports de saída .-> APP
+    INF --> DB
+```
+
+| Camada | Projeto | Responsabilidade |
+|---|---|---|
+| **Domínio** | `MotorTransferencias.Dominio` | Entidades, invariantes e políticas de negócio. Sem dependências de frameworks. |
+| **Aplicação** | `MotorTransferencias.Aplicacao` | Casos de uso e ports (interfaces). Orquestra o domínio e define o que precisa do exterior. |
+| **Infraestrutura** | `MotorTransferencias.Infraestrutura` | Adapters de saída: PostgreSQL (EF Core), memória, notificações e relógio. |
+| **Apresentação** | `MotorTransferencias.Api` | Adapters de entrada (controllers REST), composição das dependências (`Program.cs`) e interface web. |
+
+### Ports e adapters
+
+| Port | Tipo | Adapter(s) |
+|---|---|---|
+| P1 `IEfetuarTransferencia` | Entrada | A1 `TransferenciasController` |
+| P2 `IGerirPendentes` | Entrada | A1 `TransferenciasController` |
+| P3 `IGerirContas` | Entrada | A2 `ContasController` |
+| P4 `IConsultarContas` | Entrada | A2 `ContasController` |
+| P10 `IGerirBeneficiarios` | Entrada | A9 `BeneficiariosController` |
+| P5 `IContaRepository` | Saída | A3 `ContaRepositoryPostgres` · A4 `ContaRepositoryMemoria` |
+| P6 `ITransferenciaRepository` | Saída | A5 `TransferenciaRepositoryPostgres` · `TransferenciaRepositoryMemoria` |
+| P7 `INotificador` | Saída | A6 `NotificadorEmail` · A7 `NotificadorConsola` |
+| P8 `IRelogio` | Saída | A8 `RelogioSistema` |
+| P9 `IBeneficiarioRepository` | Saída | `BeneficiarioRepositoryPostgres` · `BeneficiarioRepositoryMemoria` |
+
+### Regras de negócio
+
+| Regra | Descrição | Onde está |
+|---|---|---|
+| RN01 | O valor de uma transferência tem de ser superior a zero. | `Transferencia`, `Conta` |
+| RN02 | O saldo de uma conta nunca pode ficar negativo. | `Conta.ValidarDebito` |
+| RN03 | A conta de origem tem de ser diferente da conta de destino. | `Transferencia` |
+| RN04 | Uma conta bloqueada não pode enviar nem receber transferências. | `Conta.ValidarDebito` / `ValidarCredito` |
+| RN05 | Transferências acima de 1 000 € ficam pendentes de aprovação. | `AprovacaoPorMontante` (Strategy) |
+| RN06 | Cada conta tem um limite diário de transferências de 5 000 €. | `LimiteDiarioFixo` (Strategy) |
+
+### Fluxo: efetuar uma transferência
+
+```mermaid
+sequenceDiagram
+    actor C as Cliente
+    participant A1 as A1 TransferenciasController
+    participant UC as EfetuarTransferencia (P1)
+    participant D as Conta / Políticas
+    participant R as P5 / P6 Repositórios
+    participant N as P7 Notificador
+
+    C->>A1: POST /api/transferencias
+    A1->>UC: Executar(origem, destino, valor)
+    UC->>R: ObterPorId(origem), ObterPorId(destino)
+    UC->>R: TotalTransferidoHoje(origem)
+    UC->>D: limite diário (RN06), ValidarDebito, ValidarCredito
+    alt valor acima de 1 000 € (RN05)
+        UC->>R: Guardar(transferência Pendente)
+        UC->>N: Notificar(origem)
+        A1-->>C: 202 Accepted
+    else
+        UC->>D: Debitar(origem), Creditar(destino)
+        UC->>R: Guardar(contas e transferência Concluida)
+        UC->>N: Notificar(origem e destino)
+        A1-->>C: 201 Created
+    end
+```
+
+Se alguma regra falhar, o domínio lança uma exceção **antes** de qualquer saldo mudar e a API responde `400`. Em PostgreSQL, todo o pedido corre numa única transação (ver [Decisões técnicas](#decisões-técnicas)).
+
+## Como executar
+
+**Requisitos:** [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) e [Docker](https://www.docker.com/).
 
 ```bash
+# 1. Base de dados (PostgreSQL em localhost:5433)
 docker compose up -d
-```
 
-**2. Restaurar as ferramentas do projeto**
-
-```bash
+# 2. Ferramentas do projeto (inclui o dotnet-ef)
 dotnet tool restore
-```
 
-Este comando instala as ferramentas necessárias, incluindo o `dotnet-ef`.
-
-**3. Atualizar a base de dados**
-
-```bash
+# 3. Criar as tabelas
 dotnet ef database update --project src/MotorTransferencias.Infraestrutura --startup-project src/MotorTransferencias.Api
-```
 
-**4. Iniciar a API**
-
-```bash
+# 4. Arrancar a API
 dotnet run --project src/MotorTransferencias.Api
 ```
 
-Depois de iniciar, a API fica disponível em:
+A aplicação fica em **http://localhost:5062**: a página inicial dá acesso ao Portal Cliente e à Consola Backoffice.
 
-http://localhost:5062
-
-## Como testar
-
-O projeto inclui testes automatizados para validar o comportamento e as regras de negócio.
-
-Há dois projetos de testes:
-
-| Projeto | O que testa | Precisa de base de dados? |
-|---|---|---|
-| `tests/MotorTransferencias.Testes` | Domínio e casos de uso (**113 testes**), com fakes no lugar dos adapters | Não |
-| `tests/MotorTransferencias.Testes.Integracao` | Adapters PostgreSQL (A3, A5 e beneficiários) e a transação da RNF03 (**16 testes**) | Sim (`docker compose up -d`) |
-
-```bash
-dotnet test                                   # todos (com o PostgreSQL ligado)
-dotnet test tests/MotorTransferencias.Testes  # só os unitários, sem base de dados
-```
-
-Os testes de integração usam uma base de dados própria (`motor_transferencias_testes`), criada de novo em cada execução, e cada teste é desfeito no fim (rollback), por isso não mexem nos dados de desenvolvimento. A pipeline de CI (`.github/workflows/ci.yml`) arranca um PostgreSQL e corre os dois projetos em cada push para `dev`.
-
-Também está disponível um ficheiro `.http` de demonstração, que permite experimentar os endpoints da API diretamente através de uma ferramenta compatível, como o REST Client do VS Code.
-
-## Portal Cliente e Consola Backoffice
-
-Para demonstrar a API sem ferramentas externas, há duas páginas simples (HTML + JavaScript, sem frameworks) em `src/MotorTransferencias.Api/wwwroot/`, servidas pela própria API. Com a aplicação a correr, abre `http://localhost:5062/`.
-
-| Página | Ator do relatório | O que faz |
-|---|---|---|
-| `cliente.html` | Portal Cliente | Contas do cliente (UC03), saldo e movimentos (UC02), transferir (UC01) e beneficiários favoritos (extra) |
-| `admin.html` | Consola Backoffice | Abrir conta (UC07), bloquear/desbloquear (UC08), aprovar/rejeitar pendentes (UC04–UC06) |
-
-São clientes da API como outro qualquer: só falam com os adapters A1/A2 por HTTP (`fetch`) e não conhecem o domínio nem a base de dados. Limitações assumidas (é uma demonstração):
-
-- **Sem autenticação:** o cliente "entra" escolhendo o seu nome numa lista (simula o login). Num banco real, o Portal só veria as contas do cliente autenticado.
-- **Transferências por ID de conta:** a API identifica as contas pelo ID; transferir diretamente para um beneficiário (por IBAN) fica como evolução futura.
-
-## Estrutura do projeto
-
-O projeto está dividido em quatro camadas, seguindo a Arquitetura Hexagonal:
-
-```text
-src/
-├── MotorTransferencias.Dominio/
-│   └── Entidades e regras de negócio (RN01–RN07)
-│
-├── MotorTransferencias.Aplicacao/
-│   └── Casos de uso e ports (P1–P8)
-│
-├── MotorTransferencias.Infraestrutura/
-│   └── Adapters (PostgreSQL, consola e relógio)
-│
-└── MotorTransferencias.Api/
-    └── Controllers REST e configurações (Program.cs)
-```
-
-Cada camada tem uma responsabilidade própria:
-
-- **Domínio:** contém as entidades e as regras de negócio.
-- **Aplicação:** define os casos de uso e as interfaces (ports) necessárias.
-- **Infraestrutura:** implementa os adapters que permitem comunicar com tecnologias externas.
-- **API:** disponibiliza os endpoints REST e faz a ligação entre as diferentes camadas.
-
-## Endpoints
-
-A API disponibiliza os seguintes endpoints, correspondentes aos casos de uso do sistema:
-
-**Transferências** – `TransferenciasController` (A1, ports P1 e P2)
-
-| UC | Método | Rota | Corpo (JSON) | Resposta |
-|---|---|---|---|---|
-| UC01 – Efetuar transferência | `POST` | `/api/transferencias` | `{ "contaOrigemId", "contaDestinoId", "valor" }` | `201` com a transferência `Concluida`, ou `202` se ficar `Pendente` (RN05) |
-| UC04 – Consultar pendentes | `GET` | `/api/transferencias/pendentes` | — | `200` com a lista (pode vir vazia) |
-| UC05 – Aprovar transferência | `POST` | `/api/transferencias/{id}/aprovar` | — | `200`, ou `409` se já não for possível aprovar |
-| UC06 – Rejeitar transferência | `POST` | `/api/transferencias/{id}/rejeitar` | — | `204` sem conteúdo |
-
-**Contas** – `ContasController` (A2, ports P3 e P4)
-
-| UC | Método | Rota | Corpo (JSON) | Resposta |
-|---|---|---|---|---|
-| UC07 – Abrir conta | `POST` | `/api/contas` | `{ "nome", "nif", "email", "cc", "iban", "saldoInicial" }` | `200` com a conta criada |
-| UC08 – Bloquear conta | `POST` | `/api/contas/{id}/bloquear` | — | `204` sem conteúdo |
-| UC08 – Desbloquear conta | `POST` | `/api/contas/{id}/desbloquear` | — | `204` sem conteúdo |
-| UC02 – Consultar saldo e movimentos | `GET` | `/api/contas/{id}/saldo` | — | `200` com saldo e movimentos |
-| UC03 – Listar contas do cliente | `GET` | `/api/contas/cliente/{clienteId}` | — | `200` com a lista de contas |
-| Extra – Listar todas as contas (backoffice) | `GET` | `/api/contas` | — | `200` com a lista de contas |
-
-**Beneficiários favoritos (extra)** – `BeneficiariosController` (port P10). Funcionalidade adicional, fora do âmbito do relatório.
-
-| Ação | Método | Rota | Corpo (JSON) | Resposta |
-|---|---|---|---|---|
-| Adicionar | `POST` | `/api/contas/{contaId}/beneficiarios` | `{ "nome", "iban" }` | `201` com o beneficiário |
-| Listar | `GET` | `/api/contas/{contaId}/beneficiarios` | — | `200` com a lista (ordenada por nome) |
-| Remover | `DELETE` | `/api/contas/{contaId}/beneficiarios/{beneficiarioId}` | — | `204` sem conteúdo, ou `404` se não existir nesta conta |
-
-Regras: nome obrigatório (até 100 caracteres), IBAN válido, não pode ser a própria conta e o mesmo IBAN não se repete na mesma conta.
-
-**Erros:** a API responde sempre `{ "erro": "..." }`, com o código certo:
-
-- `404 Not Found` – a conta, a transferência ou o beneficiário não existe;
-- `400 Bad Request` – uma regra de negócio foi violada (saldo insuficiente, limite diário, conta bloqueada…);
-- `409 Conflict` – a pendente já não pode ser aprovada (o estado mudou desde o pedido).
-
-Exemplo:
-
-```json
-{ "erro": "Limite diário de transferências excedido." }
-```
-
-Qualquer outro erro inesperado devolve `500` com `{ "erro": "Erro interno." }`, sem expor detalhes internos.
-
-## Trocar de adapter (RNF05)
-
-Uma das vantagens da Arquitetura Hexagonal é permitir trocar a implementação de um componente sem alterar a lógica de negócio.
-
-O port P5 (`IContaRepository`) tem dois adapters: **A3** `ContaRepositoryPostgres` (base de dados) e **A4** `ContaRepositoryMemoria` (memória). A escolha é feita na configuração, em `src/MotorTransferencias.Api/appsettings.json`:
-
-```json
-"Persistencia": "Postgres"
-```
-
-Para usar a memória, muda-se para `"Memoria"`, ou arranca-se a API sem mexer em ficheiros:
+Para experimentar **sem Docker**, arranca em memória (os dados perdem-se ao reiniciar):
 
 ```bash
 Persistencia=Memoria dotnet run --project src/MotorTransferencias.Api
 ```
 
-Neste modo não é preciso Docker nem base de dados, e os dados perdem-se ao reiniciar a API. O `Program.cs` liga os ports ao adapter escolhido:
+## Interface web
 
-```csharp
-// Memória
-builder.Services.AddSingleton<IContaRepository, ContaRepositoryMemoria>();   // P5 → A4
-// PostgreSQL
-builder.Services.AddScoped<IContaRepository, ContaRepositoryPostgres>();     // P5 → A3
+Duas páginas simples (HTML + JavaScript, sem frameworks) em `src/MotorTransferencias.Api/wwwroot/`:
+
+| Página | Para quem | O que faz |
+|---|---|---|
+| `cliente.html` | Portal Cliente | Ver contas, saldo e movimentos, transferir e gerir beneficiários favoritos |
+| `admin.html` | Consola Backoffice | Ver todas as contas, abrir conta, bloquear/desbloquear, aprovar ou rejeitar pendentes |
+
+São clientes da API como outro qualquer: só comunicam por HTTP com os controllers e não conhecem o domínio nem a base de dados.
+
+## Testes
+
+| Projeto | O que testa | Base de dados |
+|---|---|---|
+| `tests/MotorTransferencias.Testes` | Domínio e casos de uso (**114 testes**), com fakes no lugar dos adapters | Não precisa |
+| `tests/MotorTransferencias.Testes.Integracao` | Adapters PostgreSQL e transações (**17 testes**) | PostgreSQL (`docker compose up -d`) |
+
+```bash
+dotnet test                                   # todos
+dotnet test tests/MotorTransferencias.Testes  # só os unitários, sem base de dados
 ```
 
-Notas:
-- Em memória o registo é `AddSingleton`: com `AddScoped`, cada pedido HTTP recebia uma lista nova e vazia.
-- As transferências acompanham as contas (`TransferenciaRepositoryMemoria`), porque na base de dados cada transferência aponta para uma conta da tabela `contas`.
+Os testes de integração usam uma base de dados própria (`motor_transferencias_testes`), recriada a cada execução, e cada teste é desfeito no fim (rollback). A pipeline de CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) arranca um PostgreSQL e corre os dois projetos em cada push e pull request para `dev`.
 
-O domínio e os casos de uso não mudam uma única linha entre os dois modos.
+O ficheiro [`MotorTransferencias.Api.http`](src/MotorTransferencias.Api/MotorTransferencias.Api.http) tem um cenário completo, pedido a pedido, para correr no VS Code (REST Client) ou no Rider.
 
-O mesmo acontece com o port P7 (`INotificador`): **A7** `NotificadorConsola` ou **A6** `NotificadorEmail` (envio simulado, registado no log), escolhido em `"Notificacao": "Consola"` ou `"Email"`:
+## Estrutura do projeto
+
+```text
+src/
+├── MotorTransferencias.Dominio/
+│   ├── Entidades/        Conta, Transferencia, Cliente, Titular, Beneficiario
+│   ├── Politicas/        RN05 e RN06 (Strategy)
+│   ├── Validacoes/       Validação de IBAN
+│   └── Excecoes/         RegraNegocioException
+├── MotorTransferencias.Aplicacao/
+│   ├── CasosDeUso/       Um caso de uso por classe + serviços que implementam os ports de entrada
+│   ├── Ports/Entrada/    P1–P4, P10
+│   ├── Ports/Saida/      P5–P9
+│   └── Excecoes/         NaoEncontradoException
+├── MotorTransferencias.Infraestrutura/
+│   ├── Persistencia/     EF Core (PostgreSQL), repositórios em memória e migrations
+│   ├── Notificacao/      Consola e email (simulado)
+│   └── Tempo/            Relógio do sistema
+└── MotorTransferencias.Api/
+    ├── Controllers/      Adapters REST
+    ├── Dtos/             Pedidos e respostas da API
+    ├── Middlewares/      Transação por pedido
+    ├── wwwroot/          Portal Cliente e Consola Backoffice
+    └── Program.cs        Liga cada port ao seu adapter
+tests/
+├── MotorTransferencias.Testes/             Unitários (domínio e casos de uso)
+└── MotorTransferencias.Testes.Integracao/  Integração (PostgreSQL)
+```
+
+## Endpoints
+
+**Transferências** · `TransferenciasController`
+
+| Ação | Método | Rota | Corpo (JSON) | Resposta |
+|---|---|---|---|---|
+| Efetuar transferência | `POST` | `/api/transferencias` | `{ "contaOrigemId", "contaDestinoId", "valor" }` | `201` concluída, ou `202` se ficar pendente |
+| Listar pendentes | `GET` | `/api/transferencias/pendentes` | — | `200` com a lista |
+| Aprovar | `POST` | `/api/transferencias/{id}/aprovar` | — | `200`, ou `409` se já não for possível aprovar |
+| Rejeitar | `POST` | `/api/transferencias/{id}/rejeitar` | — | `204` |
+
+**Contas** · `ContasController`
+
+| Ação | Método | Rota | Corpo (JSON) | Resposta |
+|---|---|---|---|---|
+| Abrir conta | `POST` | `/api/contas` | `{ "nome", "nif", "email", "cc", "iban", "saldoInicial" }` | `200` com a conta criada |
+| Listar todas as contas | `GET` | `/api/contas` | — | `200` com a lista |
+| Contas de um cliente | `GET` | `/api/contas/cliente/{clienteId}` | — | `200` com a lista |
+| Saldo e movimentos | `GET` | `/api/contas/{id}/saldo` | — | `200` com saldo e movimentos |
+| Bloquear | `POST` | `/api/contas/{id}/bloquear` | — | `204` |
+| Desbloquear | `POST` | `/api/contas/{id}/desbloquear` | — | `204` |
+
+**Beneficiários favoritos** · `BeneficiariosController`
+
+| Ação | Método | Rota | Corpo (JSON) | Resposta |
+|---|---|---|---|---|
+| Adicionar | `POST` | `/api/contas/{contaId}/beneficiarios` | `{ "nome", "iban" }` | `201` com o beneficiário |
+| Listar | `GET` | `/api/contas/{contaId}/beneficiarios` | — | `200` com a lista (por nome) |
+| Remover | `DELETE` | `/api/contas/{contaId}/beneficiarios/{beneficiarioId}` | — | `204` |
+
+Regras dos beneficiários: nome obrigatório (até 100 caracteres), IBAN válido, não pode ser a própria conta e o mesmo IBAN não se repete na mesma conta.
+
+### Erros
+
+Todas as respostas de erro têm o formato `{ "erro": "..." }`:
+
+| Código | Quando |
+|---|---|
+| `400 Bad Request` | Uma regra de negócio foi violada (saldo insuficiente, limite diário, conta bloqueada, IBAN repetido…) |
+| `404 Not Found` | A conta, a transferência ou o beneficiário não existe |
+| `409 Conflict` | A transferência pendente já não pode ser aprovada (o estado mudou desde o pedido) |
+| `500 Internal Server Error` | Erro inesperado: devolve `"Erro interno."`, sem expor detalhes |
+
+## Trocar de adapter
+
+Os casos de uso só conhecem os ports. O adapter ligado a cada port é escolhido em `src/MotorTransferencias.Api/appsettings.json`:
+
+```json
+"Persistencia": "Postgres",
+"Notificacao": "Consola"
+```
+
+| Configuração | Valores | Port | Adapter |
+|---|---|---|---|
+| `Persistencia` | `Postgres` / `Memoria` | P5, P6, P9 | Repositórios PostgreSQL / em memória |
+| `Notificacao` | `Consola` / `Email` | P7 | A7 `NotificadorConsola` / A6 `NotificadorEmail` (envio simulado, registado no log) |
+
+Também se pode trocar sem editar ficheiros, por variáveis de ambiente:
 
 ```bash
 Persistencia=Memoria Notificacao=Email dotnet run --project src/MotorTransferencias.Api
 ```
 
-## Decisões e notas técnicas
+O `Program.cs` é o único sítio que sabe qual é o adapter:
 
-Ao longo do desenvolvimento foram tomadas algumas decisões para garantir uma melhor organização e facilidade de manutenção:
+```csharp
+if (usarMemoria)
+    builder.Services.AddSingleton<IContaRepository, ContaRepositoryMemoria>();   // P5 → A4
+else
+    builder.Services.AddScoped<IContaRepository, ContaRepositoryPostgres>();     // P5 → A3
+```
 
-- **Strategy Pattern:** utilizado nas políticas RN05 e RN06, permitindo separar e gerir diferentes regras de negócio sem complicar os casos de uso.
-- **Fakes nos testes:** permitem testar a lógica da aplicação de forma isolada, sem depender de serviços externos ou de uma base de dados real.
-- **DTOs de resposta:** os controllers nunca devolvem as entidades do domínio; convertem-nas em `RespostaConta`, `RespostaTransferencia`, `RespostaSaldoMovimentos` e `RespostaBeneficiario`. O domínio pode mudar sem partir a API, e dados sensíveis do cliente (NIF, CC, email) não saem nas respostas.
-- **Abrir conta (UC07):** o IBAN não se repete (`400` com mensagem clara) e, se o NIF já for de um cliente, a conta nova fica desse cliente — um cliente pode ter várias contas, e a base de dados nunca tem dois clientes com o mesmo NIF.
-- **404 vs 400:** a `NaoEncontradoException` (camada de Aplicação) é um tipo especial de `RegraNegocioException`; o tratador de erros responde `404` para ela e `400` para as restantes regras.
-- **Datas em UTC:** as datas são tratadas em UTC para garantir consistência e evitar problemas relacionados com fusos horários.
-- **Atomicidade (RNF03):** em duas camadas. No domínio, a `Conta` valida as duas pontas (`ValidarDebito` e `ValidarCredito`) antes de qualquer saldo ser alterado. Na infraestrutura, em PostgreSQL, cada pedido que altera dados corre numa única transação (`Api/Middlewares/TransacaoPorPedido.cs`): ou ficam gravadas as duas contas e a transferência, ou não fica nada. A transação está na ponta de fora, por isso o núcleo não sabe que existe base de dados.
+O domínio e os casos de uso não mudam uma única linha entre os modos. Em memória o registo é `AddSingleton`: com `AddScoped`, cada pedido HTTP receberia uma lista nova e vazia.
 
----
+## Decisões técnicas
+- **Atomicidade das transferências.** Em duas camadas no domínio, a `Conta` valida as duas pontas (`ValidarDebito` e `ValidarCredito`) antes de qualquer saldo mudar; em PostgreSQL, cada pedido que altera dados corre numa única transação ([`TransacaoPorPedido`](src/MotorTransferencias.Api/Middlewares/TransacaoPorPedido.cs)), com commit apenas se a resposta for de sucesso. A transação vive na camada exterior, por isso o núcleo não sabe que existe base de dados.
+- **Strategy para regras que mudam.** O limite de aprovação (RN05) e o limite diário (RN06) são políticas injetadas (`IPoliticaAprovacao`, `IPoliticaLimiteDiario`); mudar um valor ou a regra não mexe nos casos de uso. As invariantes (RN01–RN04) ficam nas entidades.
+- **DTOs de resposta.** Os controllers nunca devolvem entidades do domínio: o domínio pode evoluir sem partir a API, e dados sensíveis do cliente (NIF, CC, email) não saem nas respostas.
+- **404 vs 400.** `NaoEncontradoException` é um caso particular de `RegraNegocioException`; o tratador de erros global responde `404` para ela e `400` para as restantes regras.
+- **Um cliente, várias contas.** Ao abrir conta, se o NIF já pertencer a um cliente, a conta nova fica associada a ele; o IBAN nunca se repete.
+- **Relógio como port (P8).** O tempo é uma dependência externa: nos testes usa-se um relógio fixo, o que torna o limite diário testável de forma determinística.
+- **Fakes nos testes unitários, PostgreSQL real nos de integração.** Os unitários correm em milissegundos e sem infraestrutura; os de integração apanham o que um fake esconde (por exemplo, restrições de unicidade da base de dados).
+- **Datas em UTC** para evitar problemas de fusos horários.
 
-Desenvolvido com .NET 10 seguindo os princípios da Arquitetura Hexagonal.
+## Próximos passos
+- **Autenticação e autorização:** a API ainda não tem login; o Portal Cliente simula a entrada escolhendo o cliente numa lista. O passo seguinte é JWT com papéis (cliente / backoffice) e o princípio dos quatro olhos na aprovação.
+- **Concorrência:** controlo otimista de concorrência no saldo, para que dois pedidos simultâneos sobre a mesma conta nunca o deixem negativo.
+- **Idempotência:** cabeçalho `Idempotency-Key` no `POST /api/transferencias`, para que um pedido repetido não transfira duas vezes.
+- **Transferir para um beneficiário:** procurar a conta de destino pelo IBAN guardado no favorito.

@@ -5,7 +5,7 @@ using MotorTransferencias.Dominio.Excecoes;
 
 namespace MotorTransferencias.Aplicacao.CasosDeUso;
 
-// Extra – Adicionar beneficiário favorito a uma conta.
+// Adicionar beneficiário favorito a uma conta.
 // As regras do beneficiário (nome, IBAN válido, não ser a própria conta) estão no domínio.
 // Aqui fica só o que precisa de ir à base de dados: a conta existe? o IBAN já está na lista?
 public class AdicionarBeneficiario

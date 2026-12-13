@@ -3,7 +3,7 @@ using MotorTransferencias.Aplicacao.Ports.Saida;
 
 namespace MotorTransferencias.Aplicacao.CasosDeUso;
 
-// Extra – Remover um beneficiário favorito de uma conta.
+// Remover um beneficiário favorito de uma conta.
 public class RemoverBeneficiario
 {
     private readonly IBeneficiarioRepository _beneficiarioRepository;

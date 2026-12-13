@@ -5,7 +5,7 @@ using MotorTransferencias.Infraestrutura.Persistencia;
 
 namespace MotorTransferencias.Testes.Integracao;
 
-// Extra – testa o repositório de beneficiários contra o PostgreSQL a sério.
+// Testa o repositório de beneficiários contra o PostgreSQL a sério.
 [Collection("BaseDeDados")]
 public class BeneficiarioRepositoryPostgresTests : TesteComBaseDeDados
 {

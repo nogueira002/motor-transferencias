@@ -32,7 +32,7 @@ if (usarMemoria)
     // Em memória: Singleton, senão cada pedido HTTP recebia uma lista nova e vazia.
     builder.Services.AddSingleton<IContaRepository, ContaRepositoryMemoria>();                 // P5 → A4
     builder.Services.AddSingleton<ITransferenciaRepository, TransferenciaRepositoryMemoria>(); // P6 → memória
-    builder.Services.AddSingleton<IBeneficiarioRepository, BeneficiarioRepositoryMemoria>();   // P9 → memória (extra)
+    builder.Services.AddSingleton<IBeneficiarioRepository, BeneficiarioRepositoryMemoria>();   // P9 → memória
 }
 else
 {
@@ -42,7 +42,7 @@ else
 
     builder.Services.AddScoped<IContaRepository, ContaRepositoryPostgres>();                 // P5 → A3
     builder.Services.AddScoped<ITransferenciaRepository, TransferenciaRepositoryPostgres>(); // P6 → A5
-    builder.Services.AddScoped<IBeneficiarioRepository, BeneficiarioRepositoryPostgres>();   // P9 → PostgreSQL (extra)
+    builder.Services.AddScoped<IBeneficiarioRepository, BeneficiarioRepositoryPostgres>();   // P9 → PostgreSQL
 }
 
 // Restantes ports de SAÍDA → adapters
@@ -68,17 +68,17 @@ builder.Services.AddScoped<BloquearConta>();
 builder.Services.AddScoped<DesbloquearConta>();
 builder.Services.AddScoped<ConsultarSaldoMovimentos>();
 builder.Services.AddScoped<ListarContasDoCliente>();
-builder.Services.AddScoped<ListarContas>();          // extra (Consola Backoffice)
-builder.Services.AddScoped<AdicionarBeneficiario>();   // extra
-builder.Services.AddScoped<ListarBeneficiarios>();     // extra
-builder.Services.AddScoped<RemoverBeneficiario>();     // extra
+builder.Services.AddScoped<ListarContas>();          // Consola Backoffice
+builder.Services.AddScoped<AdicionarBeneficiario>();
+builder.Services.AddScoped<ListarBeneficiarios>();
+builder.Services.AddScoped<RemoverBeneficiario>();
 
 // Ports de ENTRADA → quem os implementa (os controllers só conhecem estas interfaces)
 builder.Services.AddScoped<IEfetuarTransferencia, EfetuarTransferencia>(); // P1
 builder.Services.AddScoped<IGerirPendentes, GerirPendentes>();             // P2
 builder.Services.AddScoped<IGerirContas, GerirContas>();                   // P3
 builder.Services.AddScoped<IConsultarContas, ConsultarContas>();           // P4
-builder.Services.AddScoped<IGerirBeneficiarios, GerirBeneficiarios>();   // P10 (extra)
+builder.Services.AddScoped<IGerirBeneficiarios, GerirBeneficiarios>();   // P10
 
 var app = builder.Build();
 // Tratador de erros único: não encontrado → 404; regra de negócio violada → 400; outro erro → 500.
@@ -115,7 +115,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-// Portal Cliente e Consola Backoffice (atores primários do relatório): páginas HTML/JS simples em wwwroot/.
+// Portal Cliente e Consola Backoffice: páginas HTML/JS simples em wwwroot/.
 // São clientes da API como outro qualquer — só falam com os adapters A1/A2 por HTTP.
 app.UseDefaultFiles();   // "/" abre o index.html
 app.UseStaticFiles();

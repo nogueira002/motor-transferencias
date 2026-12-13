@@ -4,7 +4,7 @@ using MotorTransferencias.Aplicacao.Ports.Entrada;
 
 namespace MotorTransferencias.Api.Controllers;
 
-// Adapter de entrada REST para os beneficiários favoritos. Usa o port P10. Extra: não faz parte do relatório.
+// A9 – Adapter de entrada REST para os beneficiários favoritos. Usa o port P10.
 // Os beneficiários pertencem a uma conta, por isso a rota começa pela conta.
 [ApiController]
 [Route("api/contas/{contaId}/beneficiarios")]

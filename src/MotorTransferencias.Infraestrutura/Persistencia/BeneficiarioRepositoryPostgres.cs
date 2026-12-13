@@ -5,7 +5,7 @@ using MotorTransferencias.Dominio.Entidades;
 namespace MotorTransferencias.Infraestrutura.Persistencia;
 
 // Repositório PostgreSQL de beneficiários.
-// Implementa o port P9 (IBeneficiarioRepository). Extra: não faz parte do relatório.
+// Implementa o port P9 (IBeneficiarioRepository).
 public class BeneficiarioRepositoryPostgres : IBeneficiarioRepository
 {
     private readonly MotorDbContext _db;

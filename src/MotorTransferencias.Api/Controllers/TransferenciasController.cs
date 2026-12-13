@@ -33,7 +33,7 @@ public class TransferenciasController : ControllerBase
             pedido.ContaDestinoId,
             pedido.Valor);
 
-        // Fluxo 1 do relatório: pendente (RN05) → 202 Accepted; concluída → 201 Created.
+        // Pendente (RN05) → 202 Accepted; concluída → 201 Created.
         if (transferencia.Estado == EstadoTransferencia.Pendente)
             return Accepted(RespostaTransferencia.De(transferencia));
 
@@ -53,7 +53,7 @@ public class TransferenciasController : ControllerBase
     [HttpPost("{id}/aprovar")]
     public IActionResult Aprovar(Guid id)
     {
-        // Fluxo 2 do relatório: se já não for possível aprovar (ex.: o saldo ou o estado da conta
+        // Se já não for possível aprovar (ex.: o saldo ou o estado da conta
         // mudaram desde o pedido) → 409 Conflict. Aprovada → 200 OK.
         // É o único endpoint com try/catch: aqui a regra violada é um conflito, não um pedido inválido (400).
         try
